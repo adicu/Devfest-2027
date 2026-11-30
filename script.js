@@ -76,6 +76,25 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 })();
 
+// ---------- Clickable track windows ----------
+(() => {
+  const section = document.querySelector("#tracks");
+  if (!section) return;
+
+  section.querySelectorAll("[data-track-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const number = button.dataset.trackToggle;
+      const swash = section.querySelector(`.track-swash--${number}`);
+      if (!swash) return;
+
+      const visible = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(visible));
+      button.setAttribute("aria-label", `${visible ? "Hide" : "Show"} Track ${number}`);
+      swash.classList.toggle("is-visible", visible);
+    });
+  });
+})();
+
 // DevFest 2027 - scroll-driven day -> sunset
 (() => {
   const root = document.documentElement;
