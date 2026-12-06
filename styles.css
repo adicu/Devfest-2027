@@ -337,14 +337,14 @@ body {
 
 /* ===================== CONTENT ===================== */
 /* Split in two:
-   top:    sunset water -> deep (meets the subway's top fade)
+   top:    sunset water -> deep, then into the schedule cave
    bottom: the FAQ under the Sponsors: sea -> deep */
 .content {
   position: relative;
   padding: 4rem 1.25rem 10rem;
 }
 .content--top {
-  background: linear-gradient(var(--water-sunset), var(--water-deep) 45%);
+  background: linear-gradient(var(--water-sunset), var(--water-deep) 40%, var(--water-deep) 88%, #5480ba);
   padding-bottom: 4rem;
 }
 .content--bottom {
@@ -415,14 +415,194 @@ body {
   border: 3px solid var(--cream);
 }
 
-.timeline { list-style: none; padding: 0; margin: 0; border-left: 3px dashed rgba(246, 231, 200, .5); }
-.timeline li { position: relative; padding: .5rem 0 1.25rem 1.5rem; font-size: 1.1rem; }
-.timeline li::before {
-  content: ""; position: absolute; left: -9px; top: .85rem;
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--glow); box-shadow: 0 0 10px var(--glow);
+/* ===================== SCHEDULE (underwater ruins) ===================== */
+/* Sits between the tracks section and the subway. The cave, the board and
+   the hanging sign are the same 1024x715 frame, stacked, so the sign and
+   the crystals land where they were drawn. The table is placed in % of that
+   frame, inside the board's inner panel (clear of the vines and crystals).
+   --rule is where the Day | Activity divider falls inside the panel. */
+.schedule {
+  --cave-top: #5480ba;
+  --cave-bottom: #4975b2;
+  position: relative;
+  background: var(--cave-top);
+  scroll-margin-top: 1rem;
 }
-.time { font: 700 1.4rem var(--font-hand); color: var(--glow); margin-right: .5rem; }
+.schedule__frame {
+  position: relative;
+  container-type: inline-size;
+}
+.schedule__bg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.schedule__board,
+.schedule__sign {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.schedule__board { z-index: 1; }
+.schedule__sign  { z-index: 3; }
+/* The painted sign is the resting pose. --sign (0 to 1, from script.js)
+   drops the left side into that hang. The pivot is the right end of the
+   board, so the chain side is the one that swings down. */
+.schedule__sign {
+  transform-origin: 56% 16%;
+  transform:
+    translateY(calc((1 - var(--sign, 1)) * -7%))
+    rotate(calc((1 - var(--sign, 1)) * 8deg));
+}
+
+/* Crystals bloom while the schedule scrolls into view. --crystal (0 to 1,
+   set from script.js) is how far along that fade is, so the light builds
+   as you scroll instead of switching on. Three copies of the crystal
+   shapes: a wide halo, a softer edge, and a bright core. */
+.crystals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--crystal, 0);
+}
+.crystals__bloom {
+  position: absolute;
+  inset: 0;
+  background: url("assets/schedule-crystals.png") center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+}
+/* Soft bloom of the whole crystal. Every few seconds the light sputters
+   so the glow reads as alive, not a steady wash. */
+.crystals__bloom--halo {
+  --rest: .8;
+  filter: blur(2.6cqw);
+  opacity: var(--rest);
+  animation: crystal-flicker 8.5s ease-in-out infinite;
+}
+.crystals__bloom--mid {
+  --rest: .72;
+  filter: blur(1.05cqw);
+  opacity: var(--rest);
+  animation: crystal-flicker 11s ease-in-out infinite;
+  animation-delay: -4.2s;
+}
+@keyframes crystal-flicker {
+  0%, 52%, 100% { opacity: var(--rest); }
+  54% { opacity: calc(var(--rest) * 1.35); }
+  55.2% { opacity: calc(var(--rest) * .18); }
+  56.6% { opacity: calc(var(--rest) * 1.15); }
+  58% { opacity: calc(var(--rest) * .35); }
+  60.5% { opacity: var(--rest); }
+  78%, 81% { opacity: var(--rest); }
+  82.4% { opacity: calc(var(--rest) * .22); }
+  83.6% { opacity: calc(var(--rest) * 1.3); }
+  85.5% { opacity: var(--rest); }
+}
+.schedule__board,
+.schedule__sign img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Inner panel of the ruin board. top/height are % of the frame. */
+.schedule__panel {
+  --rule: 42.4%;
+  position: absolute;
+  z-index: 2;
+  left: 25%;
+  top: 35.2%;
+  width: 59%;
+  height: 51%;
+  color: #f4f7fb;
+  text-shadow: 0 1px 1px rgba(12, 28, 52, .35);
+}
+.schedule__panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rule);
+  width: 1px;
+  background: rgba(228, 236, 244, .7);
+  pointer-events: none;
+}
+.schedule__table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+.schedule__table thead,
+.schedule__table tbody { display: block; }
+.schedule__table thead { flex: none; }
+.schedule__table tbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .9) transparent;
+}
+.schedule__table tbody::-webkit-scrollbar { width: 6px; }
+.schedule__table tbody::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .92);
+  border-radius: 99px;
+}
+.schedule__table tr {
+  display: grid;
+  grid-template-columns: var(--rule) 1fr;
+  align-items: baseline;
+}
+.schedule__table th,
+.schedule__table td {
+  padding: 0;
+  font-weight: 700;
+  text-align: left;
+}
+.schedule__table thead th {
+  padding: 0 0 .7em;
+  font: 800 clamp(11px, 1.55cqw, 26px)/1.2 var(--font-body);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+.schedule__table tbody th,
+.schedule__table tbody td {
+  padding: .28em 0;
+  font: 700 clamp(15px, 2.45cqw, 46px)/1.25 var(--font-hand);
+}
+.schedule__table thead th:last-child,
+.schedule__table tbody td { padding-left: .9em; }
+.schedule__table thead th:first-child,
+.schedule__table tbody th { padding-right: .7em; }
+/* The frame is short on a phone, so the lettering steps down and the four
+   days still fit inside the board. */
+@container (max-width: 720px) {
+  .schedule__table thead th {
+    font-size: 10px;
+    letter-spacing: .12em;
+    padding-bottom: .4em;
+  }
+  .schedule__table tbody th,
+  .schedule__table tbody td {
+    font-size: 14px;
+    padding-top: .12em;
+    padding-bottom: .12em;
+  }
+}
+.schedule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(0.75rem, 2vw, 1.5rem);
+  background: linear-gradient(transparent, #232a24);
+  pointer-events: none;
+  z-index: 4;
+}
 
 details {
   border-bottom: 2px solid rgba(246, 231, 200, .25);
@@ -473,10 +653,10 @@ details p { margin: .6rem 0 0; }
   right: 0;
   pointer-events: none;
 }
-.subway::before {                           /* blend in from the section above */
+.subway::before {                           /* blend in from the ruins above */
   top: 0;
-  height: clamp(3rem, 8vw, 7rem);
-  background: linear-gradient(var(--water-deep), transparent);
+  height: clamp(2rem, 5vw, 4rem);
+  background: linear-gradient(#232a24, transparent);
   z-index: 4;
 }
 .subway::after {                            /* ...and down into the sea below */
@@ -1020,7 +1200,7 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .boat, .boat img, .blimp, .scroll-hint, .fish, .fish img, .bubble,
-  .subway__sign { animation: none; }
+  .subway__sign, .crystals__bloom--halo, .crystals__bloom--mid { animation: none; }
   .rising { display: none; }
   /* fish rest at their spots from the Figma frame */
   .fish { transform: translateX(calc(var(--x) * 1vw)); }

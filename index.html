@@ -91,16 +91,52 @@
       </div>
     </section>
 
-    <section id="schedule" class="section">
-      <h2>Schedule</h2>
-      <ol class="timeline">
-        <li><span class="time">Day 1</span> Workshops</li>
-        <li><span class="time">Day 2</span> Hacking</li>
-        <li><span class="time">Day 3</span> Judging &amp; awards</li>
-      </ol>
-    </section>
-
   </div>
+
+  <!-- ============ SCHEDULE: underwater ruins ============ -->
+  <!-- Three paintings share one frame (cave, the vine-and-crystal board,
+       the hanging SCHEDULE sign), so they stack edge to edge. The day /
+       activity list sits in the board's inner panel. -->
+  <section id="schedule" class="schedule" aria-labelledby="schedule-title">
+    <div class="schedule__frame">
+      <img class="schedule__bg" src="assets/schedule-cave.jpg" alt="" />
+      <img class="schedule__board" src="assets/schedule-board.png" alt="" />
+      <!-- The crystals bloom while this section is on screen (script.js).
+           Three copies of the crystal shapes: a wide halo, a softer edge,
+           and a bright core, so the light radiates out into the water. -->
+      <div class="crystals" aria-hidden="true">
+        <div class="crystals__bloom crystals__bloom--halo"></div>
+        <div class="crystals__bloom crystals__bloom--mid"></div>
+      </div>
+      <h2 class="schedule__sign" id="schedule-title">
+        <img src="assets/schedule-sign.png" alt="Schedule" />
+      </h2>
+      <div class="schedule__panel">
+        <table class="schedule__table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Activity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Day 1</th>
+              <td>Workshops</td>
+            </tr>
+            <tr>
+              <th scope="row">Day 2</th>
+              <td>Hacking</td>
+            </tr>
+            <tr>
+              <th scope="row">Day 3</th>
+              <td>Judging &amp; awards</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ SPEAKERS & JUDGES: subway platform ============ -->
   <!-- Layers, back to front: platform painting, the far track (left-bound

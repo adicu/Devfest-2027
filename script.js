@@ -80,6 +80,7 @@
 (() => {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
+  const schedule = document.querySelector(".schedule");
 
   // Give each building its hover tag text (read from the link text)
   document.querySelectorAll(".hotspot").forEach((a) => {
@@ -97,6 +98,38 @@
     // ease so the sunset "blooms" instead of fading linearly
     const eased = p * p * (3 - 2 * p);
     root.style.setProperty("--p", eased.toFixed(4));
+
+    // Schedule crystals. The glow builds over most of a screen of scrolling
+    // as the cave rises into view, holds while it's on screen, then eases
+    // back out as it scrolls away. Reduced motion skips the ramp.
+    if (schedule) {
+      const rect = schedule.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      let glow;
+      if (reduceMotion.matches) {
+        glow = rect.top < vh * 0.85 && rect.bottom > vh * 0.12 ? 1 : 0;
+      } else {
+        const rise = (vh - rect.top) / (vh * 0.8);
+        const leave = rect.bottom / (vh * 0.6);
+        const t = Math.min(1, Math.max(0, Math.min(rise, leave)));
+        // Ease out: the light comes up early enough to see, then finishes
+        // slowly instead of sitting near-off for most of the scroll.
+        glow = 1 - (1 - t) * (1 - t);
+      }
+      schedule.style.setProperty("--crystal", glow.toFixed(3));
+
+      // The sign stays raised until the cave is well on screen, then the
+      // left side drops into place as you arrive. It stays there once
+      // settled. Scrolling back above the section lifts it again.
+      // Reduced motion leaves it at rest.
+      let sign = 1;
+      if (!reduceMotion.matches) {
+        const drop = (vh * 0.5 - rect.top) / (vh * 0.34);
+        const u = Math.min(1, Math.max(0, drop));
+        sign = 1 - (1 - u) * (1 - u) * (1 - u);
+      }
+      schedule.style.setProperty("--sign", sign.toFixed(3));
+    }
   }
 
   function onScroll() {
