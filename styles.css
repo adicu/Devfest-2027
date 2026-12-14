@@ -912,7 +912,6 @@ details p { margin: .6rem 0 0; }
 .letter-btn:nth-child(1) { --r: -.7deg; }
 .letter-btn:nth-child(2) { --r: .5deg; }
 .letter-btn:nth-child(3) { --r: -.35deg; }
-.letter-btn:nth-child(4) { --r: .45deg; }
 .letter-btn::before {             /* the wash: lighter where the water pooled
                                      less, darker at its edge, a thin pencil line */
   content: "";
@@ -953,7 +952,8 @@ details p { margin: .6rem 0 0; }
 .letter-btn[href]:hover::before { box-shadow: inset 0 0 .9em rgba(61, 139, 158, .38), 0 .4em .55em -.15em rgba(60, 110, 125, .3); }
 .letter-btn--main[href]:hover::before { box-shadow: inset 0 0 .9em rgba(214, 140, 100, .42), 0 .4em .55em -.15em rgba(150, 100, 70, .3); }
 .letter-btn:focus-visible { outline: 2px dashed var(--about-ink); outline-offset: 3px; }
-/* no link yet: just the pencil outline, dashed, like it's still being drawn */
+/* no link yet (none right now): just the pencil outline, dashed, like
+   it's still being drawn */
 .letter-btn:not([href]) { color: rgba(74, 102, 110, .6); cursor: default; }
 .letter-btn:not([href])::before {
   background: rgba(255, 252, 244, .4);
@@ -962,11 +962,11 @@ details p { margin: .6rem 0 0; }
 }
 .scroll__buttons .scroll__link { margin-left: .45em; }
 /* phones: Apply now across the top, Devpost and Discord side by side,
-   then the packet and the FAQ link across the bottom */
+   then the FAQ link across the bottom */
 @media (max-width: 759px) {
   .scroll__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
   .letter-btn { justify-content: center; }
-  .letter-btn--main, .letter-btn:nth-child(4), .scroll__buttons .scroll__link { grid-column: 1 / -1; }
+  .letter-btn--main, .scroll__buttons .scroll__link { grid-column: 1 / -1; }
   .scroll__buttons .scroll__link { margin: .3em 0 0; justify-self: center; }
 }
 .scroll__link {
