@@ -2005,8 +2005,11 @@
   // out quickly.
   const WRITE = 2800;
   let letter = 0, letterGoal = 0, letterStart = 0, letterRaf = 0, letterLast = 0;
+  let drawnLp = -1;
   function drawLetter() {
     const lp = reduceMotion.matches ? 1 : .12 + .5 * letter;
+    if (lp === drawnLp) return;                 // nothing changed (e.g. just scrolling)
+    drawnLp = lp;
     for (const s of splits) {
       const t = seg(lp, s.from, s.to), n = s.units.length, w = s.mode === "chars" ? 3 : 6;
       s.units.forEach((u, i) => setUnit(u, clamp01((t * (n + w) - i) / w), s.mode));
@@ -2031,7 +2034,8 @@
   function setLetter(open) {
     letterGoal = open ? 1 : 0;
     // wait for the unroll to start (wide, it first slides out of the bottle)
-    if (open) letterStart = performance.now() + (wide ? 1050 : 300);
+    // (phones: after the unroll has finished, so the two don't compete)
+    if (open) letterStart = performance.now() + (wide ? 1050 : 1350);
     if (!letterRaf) { letterLast = 0; letterRaf = requestAnimationFrame(tickLetter); }
   }
 
@@ -2082,7 +2086,8 @@
       u.style.transform = `translateY(${((1 - q) * .6).toFixed(3)}em) scale(${(.85 + .15 * q).toFixed(3)})`;
     } else {
       u.style.transform = `translateY(${((1 - q) * .55).toFixed(3)}em)`;
-      u.style.filter = q > 0 ? `blur(${((1 - q) * 4).toFixed(1)}px)` : "";
+      // the soft blur only when wide (redrawing blurred text is costly on phones)
+      u.style.filter = q > 0 && wide ? `blur(${((1 - q) * 4).toFixed(1)}px)` : "";
     }
   }
 
@@ -2106,10 +2111,11 @@
     if (reduceMotion.matches) return;
 
     // the scroll unrolls and writes itself in once it's well into view
-    // (and rolls back in once it's below the window again)
+    // (wide: it rolls back in once it's below the window again; phones /
+    // one column: once open it stays open, so it never replays)
     const st = scroll.getBoundingClientRect().top;
     if (st < vh * .78) setOpen(true);
-    else if (st > vh) setOpen(false);
+    else if (st > vh && wide) setOpen(false);
   }
 
   // ----- Bubble play -----
@@ -2260,6 +2266,7 @@
     fitDen();
     fitCard();
     for (const s of splits) s.units.forEach((u) => { u._q = undefined; });
+    drawnLp = -1;                                // redraw the letter for the new layout
     request();
   }
   if (flowQuery.addEventListener) flowQuery.addEventListener("change", onMode);
