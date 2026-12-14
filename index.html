@@ -10,7 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
   <!-- Alice: the one typeface of the hero, About and the footer (it matches the drawing's lettering) -->
   <link href="https://fonts.googleapis.com/css2?family=Alice&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <!-- ?v= : bump it (both here and on script.js at the bottom) whenever
+       styles.css or script.js change. GitHub Pages lets browsers keep files
+       for 10 minutes, so without it a phone can get the new page with the
+       old styles (README, "Deploying"). -->
+  <link rel="stylesheet" href="styles.css?v=2026-12-14" />
   <!-- Hero intro (script.js, "Hero intro"): on every load of the page, hide the
        finished drawing before the first paint so it can paint itself in. Not
        when the link goes to a section (#about...), unless the URL has ?intro;
@@ -680,6 +684,6 @@
   <!-- "X is coming soon" note (script.js, "Coming soon") -->
   <div class="soon-toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=2026-12-14"></script>
 </body>
 </html>

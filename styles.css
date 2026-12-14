@@ -320,13 +320,14 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   word-spacing: normal;
 }
 .cd-short { display: none; }
-/* Smaller blimp (< 660px, i.e. phones): one line, compact "89d 04h 12m 45s",
-   14px+ (at 5cqw it fills about 75% of the banner). */
+/* Smaller blimp (< 660px, i.e. phones): "Feb 5" small on top, then the
+   compact "89d 04h 12m 45s" (14px+; at 4.6cqw it fills about 70% of the
+   banner). */
 @container (max-width: 659px) {
-  .blimp__date { display: none; }
+  .blimp__date { font-size: clamp(11px, 3.4cqw, 20px); }
   .cd-long  { display: none; }
   .cd-short { display: inline; }
-  .blimp__count { font-size: clamp(14px, 5cqw, 26px); }
+  .blimp__count { font-size: clamp(14px, 4.6cqw, 26px); }
 }
 /* For screen readers only (the countdown's once-a-minute live region) */
 .sr-only {
