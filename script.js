@@ -1,3 +1,79 @@
+// ---------- Coming soon ----------
+// (First in this file on purpose.) Sections not public yet are wrapped in
+// <template data-soon="Name" data-id="id"> in index.html, so they never load.
+// The templates are removed here, before the code below runs, so those
+// sections' scripts simply find nothing.
+// A link to one doesn't jump anywhere: in the hero the blimp's banner says
+// "Tracks / coming soon" for a moment; anywhere else a small note pops up at
+// the bottom. The footer lists what's on the way. Launch a section by deleting
+// its data-soon attribute; nothing here needs to change.
+(() => {
+  // <template data-soon="Name" data-id="id"> (nothing inside loads), or an
+  // older-style <section id="id" data-soon="Name">
+  const soon = [...document.querySelectorAll("template[data-soon], [data-soon][id]")]
+    .map((el) => ({ id: el.dataset.id || el.id, name: el.dataset.soon }));
+  document.querySelectorAll("template[data-soon], [data-soon]").forEach((el) => el.remove());
+  document.querySelectorAll(".content--top").forEach((box) => { if (!box.querySelector("section")) box.remove(); });
+  const footer = document.querySelector(".footer");
+  const list = document.querySelector(".soon-list");
+  const toast = document.querySelector(".soon-toast");
+  const blimp = document.querySelector(".hero .blimp");
+  const note = blimp && blimp.querySelector(".blimp__note");
+
+  if (list && soon.length) {
+    const ul = list.querySelector(".soon-list__items");
+    for (const sec of soon) { const li = document.createElement("li"); li.textContent = sec.name; ul.appendChild(li); }
+    list.hidden = false;
+  }
+  // if nothing public comes after About, the footer continues About's water
+  if (footer) {
+    const main = document.querySelector("main");
+    const sections = main ? main.querySelectorAll("section") : [];
+    const last = sections[sections.length - 1];
+    if (last && last.id === "about") {
+      footer.classList.add("footer--after-about");
+      last.classList.add("about--last");   // no darkening into Tracks' green water
+    }
+  }
+  if (!soon.length) return;
+
+  const byId = new Map(soon.map((s) => [s.id, s]));
+  let noteTimer = 0, toastTimer = 0;
+  function say(name, inHero) {
+    if (toast) {   // also read out by screen readers (role="status")
+      toast.textContent = `${name} is coming soon`;
+      toast.classList.toggle("is-in", !inHero);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("is-in"), 2600);
+    }
+    if (inHero && note) {
+      note.innerHTML = "";
+      const b = document.createElement("b"); b.textContent = name;
+      const s = document.createElement("span"); s.textContent = "coming soon";
+      note.append(b, s);
+      blimp.classList.remove("is-noting"); void blimp.offsetWidth;   // restart the nod
+      blimp.classList.add("is-noting");
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => blimp.classList.remove("is-noting"), 2400);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const sec = byId.get(a.getAttribute("href").slice(1));
+    if (!sec) return;
+    e.preventDefault();
+    // a building says its own name (Speakers, Judges); other links the section's
+    const inHero = !!a.closest(".hero");
+    say(inHero ? (a.textContent.trim() || sec.name) : sec.name, inHero);
+  });
+
+  // arriving with a link to a hidden section (e.g. /#faq)
+  const fromHash = byId.get(location.hash.slice(1));
+  if (fromHash) setTimeout(() => say(fromHash.name, false), 600);
+})();
+
 // ---------- Blimp countdown ----------
 // Its own script block, first in the file, so nothing else on the page can
 // stop it: if any other part of the page throws, the countdown still runs.
@@ -5,10 +81,10 @@
 // time, so it can't drift; a tick that fails is caught and the next one
 // runs anyway. Nothing else writes to the banner text.
 (() => {
-  // Sat Feb 6, 2027, 9:00 AM New York time (EST = UTC-5). An exact moment,
+  // Fri Feb 5, 2027, 5:00 PM New York time (EST = UTC-5). An exact moment,
   // so it's right in every visitor's time zone.
-  const TARGET = new Date("2027-02-06T09:00:00-05:00").getTime();
-  const AFTER = new Date("2027-02-09T00:00:00-05:00").getTime(); // after Feb 8
+  const TARGET = new Date("2027-02-05T17:00:00-05:00").getTime();
+  const AFTER = new Date("2027-02-08T00:00:00-05:00").getTime(); // after Feb 7 (three days: Feb 5-7)
   const cdLong = document.querySelector(".cd-long");   // desktop banner
   const cdShort = document.querySelector(".cd-short"); // phone banner
   const cdLive = document.querySelector(".countdown-live"); // screen readers
@@ -76,15 +152,47 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 })();
 
+// ---------- Sunset image, loaded later ----------
+// The pink sunset skyline only fades in as you scroll, so it isn't part of
+// the first load: it starts once the page has loaded, or at the first scroll.
+(() => {
+  const img = document.querySelector(".skyline--sunset[data-src]");
+  if (!img) return;
+  let done = false;
+  const go = () => {
+    if (done) return; done = true;
+    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+    img.src = img.dataset.src;
+    window.removeEventListener("scroll", go);
+  };
+  window.addEventListener("scroll", go, { passive: true });
+  if (document.readyState === "complete") setTimeout(go, 300);
+  else window.addEventListener("load", () => setTimeout(go, 300), { once: true });
+})();
+
+// ---------- Clickable track windows ----------
+(() => {
+  const section = document.querySelector("#tracks");
+  if (!section) return;
+
+  section.querySelectorAll("[data-track-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const number = button.dataset.trackToggle;
+      const swash = section.querySelector(`.track-swash--${number}`);
+      if (!swash) return;
+
+      const visible = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(visible));
+      button.setAttribute("aria-label", `${visible ? "Hide" : "Show"} Track ${number}`);
+      swash.classList.toggle("is-visible", visible);
+    });
+  });
+})();
+
 // DevFest 2027 - scroll-driven day -> sunset
 (() => {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
-
-  // Give each building its hover tag text (read from the link text)
-  document.querySelectorAll(".hotspot").forEach((a) => {
-    a.dataset.label = a.textContent.trim();
-  });
 
   let ticking = false;
 
@@ -190,10 +298,13 @@
       : [];
     const margin = 3 * vw; // room for the sideways sway
     for (const b of bubbles) {
-      const y = b.y < HEADING_Y ? b.y : HEADING_Y + (b.y - HEADING_Y) * stretch;
-      b.el.style.setProperty("--y", y.toFixed(2));
       const r = (b.s / 2) * vw;
       const drift = (b.rise / 2 + 1.6) * vw; // scroll drift + bob, up or down
+      let y = b.y < HEADING_Y ? b.y : HEADING_Y + (b.y - HEADING_Y) * stretch;
+      // keep the whole bubble (with its bob and drift) above the sea's bottom
+      // edge, so the FAQ below never slices one in half
+      y = Math.min(y, seaHvw - (r + drift) / vw - 1);
+      b.el.style.setProperty("--y", y.toFixed(2));
       const cy = y * vw;
       let cx = b.x * vw;
       for (let pass = 0; pass < 4; pass++) {
@@ -1186,4 +1297,1368 @@
   window.addEventListener("scroll", () => { onScroll(); requestBubbles(); }, { passive: true });
   window.addEventListener("resize", () => { onScroll(); layoutBubbles(); requestBubbles(); });
   update();
+})();
+
+// ---------- FAQ: the reef ----------
+// One answer open at a time. The bear swims along the dashed line: to the
+// height of your mouse anywhere in the FAQ (else the question you tabbed to,
+// else the open one, else the first), and its lantern lights the number it's
+// next to. The line is redrawn through the number circles whenever the list
+// changes size (an answer opening or closing, a resize, the font loading).
+(() => {
+  const faq = document.querySelector(".faq");
+  if (!faq) return;
+
+  // drifting specks in the twilight water (same every visit: seeded, not random)
+  const motes = document.querySelector(".reef__motes");
+  if (motes) {
+    const R = (i, n) => ((Math.sin(i * 91.17 + n * 47.3) * 43758.5453) % 1 + 1) % 1;
+    for (let i = 0; i < 18; i++) {
+      const t = 16 + R(i, 1) * 14;              // 16-30 s to drift up
+      const m = document.createElement("span");
+      m.className = "mote";
+      m.style.cssText = `--x:${(3 + R(i, 2) * 94).toFixed(1)};--s:${(2 + R(i, 3) * 3.5).toFixed(1)}px;` +
+        `--t:${t.toFixed(1)}s;--d:-${(R(i, 4) * t).toFixed(1)}s;--o:${(0.35 + R(i, 5) * 0.5).toFixed(2)}`;
+      motes.appendChild(m);
+    }
+  }
+  const list = faq.querySelector(".faq__list");
+  const items = [...faq.querySelectorAll(".faq__item")];
+  const buttons = items.map((li) => li.querySelector(".faq__q"));
+  const path = faq.querySelector(".faq__line");
+  const revealPath = faq.querySelector(".faq__path-reveal");
+  let pathParts = null;          // the line, and its length up to each number
+  const bear = faq.querySelector(".faq__bear");
+  const bearImg = bear && bear.querySelector("img");
+  let openIdx = -1;
+  let focusIdx = -1;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let geo = null;                // number centers + the line's length up to each
+  let pointerY = null;           // mouse height in .faq px, while it's over the FAQ
+  let followTip = false;         // while the line draws, the bear rides its tip
+
+  // A little group of bubbles that drift up and fade (the bear's trail).
+  // x, y = where they start, in the container's px. Opacity + transform only;
+  // each removes itself when done.
+  function puff(container, x, y, n, spread, scale = 1) {
+    for (let i = 0; i < n; i++) {
+      // a mix of sizes: mostly small, some medium, now and then a big one
+      const r = Math.random();
+      const s = scale * (r < 0.55 ? 6 + Math.random() * 6 : r < 0.88 ? 12 + Math.random() * 10 : 22 + Math.random() * 14);
+      const b = document.createElement("span");
+      b.className = "puff";
+      b.style.width = `${s.toFixed(1)}px`;
+      const x0 = x + (Math.random() - 0.5) * spread - s / 2;
+      const y0 = y + (Math.random() - 0.5) * spread * 0.6 - s / 2;
+      const rise = 60 + s * 3 + Math.random() * 60, drift = (Math.random() - 0.5) * (20 + s);   // big ones float further
+      container.appendChild(b);
+      b.animate([
+        { transform: `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px) scale(.5)`, opacity: 0 },
+        { transform: `translate(${(x0 + drift * 0.3).toFixed(1)}px, ${(y0 - rise * 0.25).toFixed(1)}px) scale(1)`, opacity: .9, offset: 0.2 },
+        { transform: `translate(${(x0 + drift).toFixed(1)}px, ${(y0 - rise).toFixed(1)}px) scale(1.05)`, opacity: 0 }
+      ], { duration: 1000 + s * 30 + Math.random() * 700, easing: "ease-out", fill: "forwards" }).onfinish = () => b.remove();
+    }
+  }
+  // ----- The sign: little bubbles rise from the bubbles drawn by its "Q"
+  // every few seconds, and it swings on its ropes (letting out a puff) when
+  // you point at it or tap it. None of it with reduced motion. -----
+  const reefSec = document.querySelector(".reef");
+  const sign = document.querySelector(".reef__sign");
+  const signImg = sign && sign.querySelector("img");
+  if (reefSec && signImg && !calm) {
+    const signBubbles = document.createElement("div");
+    signBubbles.className = "reef__sign-bubbles";
+    signBubbles.setAttribute("aria-hidden", "true");
+    reefSec.insertBefore(signBubbles, sign);
+    const fromSign = (n, spread, scale) => {      // the drawn bubbles: 82% across, 60% down the art
+      const R = reefSec.getBoundingClientRect(), S = signImg.getBoundingClientRect();
+      puff(signBubbles, S.left - R.left + S.width * 0.82, S.top - R.top + S.height * 0.6, n, spread, scale);
+    };
+    let signOnScreen = false;
+    new IntersectionObserver((e) => { signOnScreen = e[0].isIntersecting; }).observe(sign);
+    (function drip() {
+      if (signOnScreen && !document.hidden) fromSign(1 + (Math.random() < 0.35 ? 1 : 0), 10, 0.55);
+      setTimeout(drip, 1800 + Math.random() * 2400);
+    })();
+    let swinging = null;
+    const swing = () => {
+      if (swinging && swinging.playState === "running") return;
+      swinging = signImg.animate([
+        { rotate: "0deg" }, { rotate: "6deg" }, { rotate: "-4.5deg" }, { rotate: "3deg" },
+        { rotate: "-1.8deg" }, { rotate: "0.8deg" }, { rotate: "0deg" }
+      ], { duration: 1900, easing: "ease-in-out" });   // a damped swing, settling back
+      fromSign(4, 26, 0.75);
+    };
+    sign.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") swing(); });
+    sign.addEventListener("click", swing);
+
+    // the first time the FAQ comes into view, the sign is let down on its
+    // ropes from the surface and bounces to a stop
+    const dropIn = () => signImg.animate([
+      { translate: "0 -125%" }, { translate: "0 5%", offset: 0.6 },
+      { translate: "0 -2.5%", offset: 0.8 }, { translate: "0 0" }
+    ], { duration: 1500, easing: "cubic-bezier(.3,.6,.35,1)" });
+    const signTop = signImg.getBoundingClientRect().top;
+    if (signTop > window.innerHeight) {          // not on screen yet: wait up above
+      signImg.style.translate = "0 -125%";
+      const io = new IntersectionObserver((e) => {
+        if (!e[0].isIntersecting) return;
+        io.disconnect();
+        signImg.style.translate = "";
+        dropIn();
+      }, { threshold: 0.01 });
+      io.observe(sign);
+    }
+
+    // Tap the water: a little burst of bubbles rises from where you tapped
+    // (FAQ only; the questions, links, pearls and sign keep their own taps).
+    reefSec.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, .pearl, .reef__sign")) return;
+      const R = reefSec.getBoundingClientRect();
+      puff(signBubbles, e.clientX - R.left, e.clientY - R.top, 6, 26, 0.9);
+    });
+
+    // the pearls flare when you point at one or tap it, and let out a few bubbles
+    document.querySelectorAll(".pearl").forEach((pearl) => {
+      const flare = () => {
+        const glow = pearl.animate([{ filter: "brightness(1)", scale: "1" }, { filter: "brightness(1.8)", scale: "1.6" },
+          { filter: "brightness(1)", scale: "1" }], { duration: 900, easing: "ease-out" });
+        const R = reefSec.getBoundingClientRect(), P = pearl.getBoundingClientRect();
+        puff(signBubbles, P.left - R.left + P.width / 2, P.top - R.top + P.height / 3, 4, 14, 0.7);
+        return glow;
+      };
+      pearl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") flare(); });
+      pearl.addEventListener("click", flare);
+    });
+  }
+
+  const trail = document.createElement("div");       // the real bear's trail, under the bear
+  trail.className = "faq__trail";
+  trail.setAttribute("aria-hidden", "true");
+  faq.insertBefore(trail, faq.firstChild);          // first, so the questions stay on top
+  let trailAcc = 0;
+
+  function setOpen(i) {
+    openIdx = i;
+    items.forEach((li, j) => {
+      li.classList.toggle("is-open", j === i);
+      buttons[j].setAttribute("aria-expanded", String(j === i));
+    });
+    layout();
+  }
+
+  // Center of each number circle, in .faq's coordinates.
+  function markerCenters() {
+    const f = faq.getBoundingClientRect();
+    return buttons.map((b) => {
+      const r = b.getBoundingClientRect();
+      const m = getComputedStyle(b, "::after");
+      const top = parseFloat(m.top) || 0;
+      const left = parseFloat(m.left) || 0;
+      const size = parseFloat(m.width) || 32;
+      return { x: r.left - f.left + left + size / 2, y: r.top - f.top + top + size / 2, size };
+    });
+  }
+
+  function layout() {
+    const pts = markerCenters();
+    if (!pts.length) return;
+
+    // a dashed S-line, from number 1 down through each number in turn
+    const p0 = pts[0];
+    let d = `M${p0.x.toFixed(1)} ${p0.y.toFixed(1)}`;
+    const prefixes = [d];        // the line up to number 1, 2, 3...
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const dy = b.y - a.y;
+      const sway = a.size * 0.9 * (i % 2 ? 1 : -1);
+      d += ` C${(a.x - sway).toFixed(1)} ${(a.y + dy * 0.4).toFixed(1)},` +
+           ` ${(b.x + sway).toFixed(1)} ${(b.y - dy * 0.4).toFixed(1)},` +
+           ` ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      prefixes.push(d);
+    }
+    pathParts = { d, prefixes };
+    if (path) path.setAttribute("d", d);
+    if (revealPath) revealPath.setAttribute("d", d);
+
+    // where each number sits along the line (for the bear to swim to)
+    const measure = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const lengths = prefixes.map((pd) => { measure.setAttribute("d", pd); return measure.getTotalLength(); });
+    geo = { pts, lengths, L: lengths[lengths.length - 1] };
+    wake();
+  }
+
+  // ----- The bear swims along the line -----
+  // Its lantern is at 82.3% / 16.7% of the (mirrored) art; it sits just left
+  // of the point on the line it's heading for. Eased toward that point every
+  // frame (a slower, gentler follow for the mouse; tight while it leads the
+  // line down), tilting a little as it moves up or down. The number it's next
+  // to lights up. Sleeps when it has arrived.
+  const pointAt = (len) => path.getPointAtLength(Math.max(0, Math.min(len, path.getTotalLength())));
+  function pointAtY(y) {                      // the point on the line at height y
+    const { pts, lengths, L } = geo;
+    y = Math.max(pts[0].y, Math.min(pts[pts.length - 1].y, y));
+    let lo = lengths[0], hi = L;              // the line only goes down after number 1
+    for (let k = 0; k < 18; k++) {
+      const mid = (lo + hi) / 2;
+      if (pointAt(mid).y < y) lo = mid; else hi = mid;
+    }
+    return pointAt((lo + hi) / 2);
+  }
+  function targetPoint() {
+    const { pts, lengths } = geo;
+    if (followTip) return pointAt(geo.L - (parseFloat(getComputedStyle(revealPath).strokeDashoffset) || 0));
+    if (bear.classList.contains("is-away") || faq.classList.contains("is-hidden")) return pts[0];
+    if (pointerY !== null) return pointAtY(pointerY);
+    const i = focusIdx >= 0 ? focusIdx : openIdx >= 0 ? openIdx : 0;
+    return pts[i];
+  }
+  let bx = null, by = 0, tilt = 0, lastT = 0, running = false;
+  function tick(now) {
+    running = false;
+    if (!geo || !bear || !bearImg) return;
+    const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+    lastT = now;
+    const P = targetPoint();
+    const W = bearImg.offsetWidth, H = bearImg.offsetHeight, size = geo.pts[0].size;
+    // lantern at rest (no transform) vs. where it should be
+    const tx = P.x - size / 2 - 4 - (bear.offsetLeft + W * 0.823);
+    const ty = P.y - H * 0.167;
+    const snap = calm || bx === null || bear.classList.contains("is-away");
+    const k = snap ? 1 : 1 - Math.exp(-dt * (followTip ? 16 : 5));
+    const vy = bx === null ? 0 : ty - by;
+    if (bx === null) { bx = tx; by = ty; }
+    const ox = bx, oy = by;
+    bx += (tx - bx) * k;
+    by += (ty - by) * k;
+    // bubbles trail off it as it swims, more the faster it goes
+    const moved = Math.hypot(bx - ox, by - oy);
+    if (moved > 0.4) lastMoveT = now;
+    if (moved > 1.5 && curious) fishLeave();       // the fish darts off when the bear moves
+    if (!calm && !snap && moved > 0.8) {
+      trailAcc += moved * 0.1;
+      while (trailAcc >= 1) {
+        trailAcc -= 1;
+        puff(trail, bear.offsetLeft + bx + W * 0.5, bear.offsetTop + by + H * (by > oy ? 0.3 : 0.6), 1 + (Math.random() < 0.4 ? 1 : 0), W * 0.35);
+      }
+    }
+    tilt += ((calm ? 0 : Math.max(-14, Math.min(14, vy * 0.6))) - tilt) * Math.min(1, k * 1.5);
+    bear.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
+    // light the number the lantern is next to
+    const ly = by + H * 0.167;
+    let lit = -1;
+    geo.pts.forEach((p, j) => { if (Math.abs(p.y - ly) < p.size * 0.75) lit = j; });
+    items.forEach((li, j) => li.classList.toggle("is-lit", j === lit));
+    const moving = Math.abs(tx - bx) > 0.3 || Math.abs(ty - by) > 0.3 || Math.abs(tilt) > 0.2 || followTip;
+    if (moving) wake();
+  }
+  function wake() {
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+
+  // ----- A little fish drawn to the lantern -----
+  // When the bear has stayed still for a few seconds, a small fish swims over
+  // to look at its light, nibbling at it, and darts off (with a few bubbles)
+  // as soon as the bear moves, or after a while. Not with reduced motion.
+  let lastMoveT = performance.now(), curious = null, fishCooldown = 0;
+  const lantern = () => {
+    const W = bearImg.offsetWidth, H = bearImg.offsetHeight;
+    return { x: bear.offsetLeft + bx + W * 0.823, y: bear.offsetTop + by + H * 0.167, W };
+  };
+  function fishLeave() {
+    if (!curious || curious.leaving) return;
+    curious.leaving = true;
+    const f = curious, L = lantern();
+    clearTimeout(f.timer);
+    f.go && f.go.cancel();
+    const from = getComputedStyle(f.el).transform;
+    f.el.classList.remove("is-nibbling");
+    f.el.animate([{ transform: from, opacity: 1 },
+      { transform: `translate(${(L.x - L.W * 1.9).toFixed(0)}px, ${(L.y - L.W * 1.3).toFixed(0)}px) scaleX(-1)`, opacity: 0 }],
+      { duration: 650, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" }).onfinish = () => { f.el.remove(); };
+    puff(trail, L.x - L.W * 0.12, L.y - L.W * 0.2, 3, 12, 0.6);
+    curious = null;
+    fishCooldown = performance.now() + 7000;
+  }
+  function fishVisit() {
+    const L = lantern(), size = L.W * 0.33;
+    const el = document.createElement("span");
+    el.className = "lure-fish";
+    el.style.width = `${size.toFixed(0)}px`;
+    el.innerHTML = '<img src="assets/fish-2.png" alt="" />';
+    faq.appendChild(el);                         // in front of the bear (z 3)
+    const hx = L.x - size * 0.95, hy = L.y - size * 1.05;   // just above-left of the light, looking at it
+    const go = el.animate([
+      { transform: `translate(${(hx - L.W * 1.6).toFixed(0)}px, ${(hy - L.W * 1.1).toFixed(0)}px)`, opacity: 0 },
+      { transform: `translate(${hx.toFixed(0)}px, ${hy.toFixed(0)}px)`, opacity: 1 }
+    ], { duration: 1700, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+    curious = { el, go, leaving: false, timer: 0 };
+    go.onfinish = () => {
+      if (!curious || curious.el !== el) return;
+      el.classList.add("is-nibbling");
+      curious.timer = setTimeout(fishLeave, 5500);
+    };
+  }
+  if (!calm) {
+    let faqOnScreen = false;
+    new IntersectionObserver((e) => { faqOnScreen = e[0].isIntersecting; }, { threshold: 0.2 }).observe(faq);
+    setInterval(() => {
+      const now = performance.now();
+      if (curious || !geo || !faqOnScreen || document.hidden || now < fishCooldown) return;
+      if (faq.classList.contains("is-hidden") || bear.classList.contains("is-away")) return;
+      if (now - lastMoveT > 2800) fishVisit();
+    }, 700);
+  }
+
+  // the mouse anywhere over the FAQ steers the bear (touch doesn't: there it
+  // swims to the question you tap)
+  const reefEl = document.querySelector(".reef") || faq;
+  reefEl.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    pointerY = e.clientY - faq.getBoundingClientRect().top;
+    wake();
+  });
+  reefEl.addEventListener("pointerleave", () => { pointerY = null; wake(); });
+
+  buttons.forEach((b, i) => {
+    b.addEventListener("click", () => setOpen(openIdx === i ? -1 : i));
+    // keyboard focus only (a mouse click focuses the button too)
+    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) { focusIdx = i; pointerY = null; wake(); } });
+    b.addEventListener("blur", () => { focusIdx = -1; wake(); });
+  });
+
+  // ----- The bear's trip: floats in a bubble through the Sponsors sea, the
+  // bubble pops, and it dives down to its spot by the questions -----
+  // A stand-in bear rides in a page-level layer (.bear-trip) over the sea and
+  // the reef while the real .faq__bear is hidden. Scrolling down from the
+  // Sponsors moves the bubble from off the left edge toward the middle, just
+  // above the FAQ (p goes 0 -> 1 as the FAQ's top edge climbs from the bottom
+  // of the window to 40% down it). At p = 1 it pops and dives (once per
+  // visit), then the real bear takes over. Skipped with reduced motion, or if
+  // the page opens already past that point.
+  const sea = document.querySelector(".sea");
+  const reef = document.querySelector(".reef");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seamProgress = () => {
+    const vh = window.innerHeight;
+    return Math.min(1, Math.max(0, (vh - reef.getBoundingClientRect().top) / (vh * 0.6)));
+  };
+  // Decided once the page has loaded (and jumped to a #link or restored its
+  // scroll position), so a link straight to the FAQ never hides the questions.
+  // A link to the FAQ (or anything after it) skips it too: the page is still
+  // smooth-scrolling there when it loads.
+  function linkedPastSea() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const el = id && document.getElementById(id);
+    return !!el && (el === reef || reef.contains(el) ||
+      !!(reef.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }
+  function setupTrip() {
+  if (bear && bearImg && sea && reef && !reduce && !linkedPastSea() && seamProgress() < 1 && "animate" in Element.prototype) {
+    bear.classList.add("is-away");
+    faq.classList.add("is-hidden");          // the questions wait for the bear
+    items.forEach((li, i) => li.style.setProperty("--i", i));
+    let revealed = false;
+    // Draw the line along its length (a mask path's dash offset), stopping at
+    // each number: the number pops in, then its question fades in, then the
+    // line goes on to the next one. Slow and calm: about 1s per stretch.
+    path.setAttribute("mask", "url(#faq-path-mask)");
+    let L = 0;
+    const hideLine = () => {
+      L = path.getTotalLength();
+      revealPath.style.strokeDasharray = `${L} 100000`;   // one dash, then nothing
+      revealPath.style.strokeDashoffset = `${L}`;
+    };
+    hideLine();
+    function finishReveal() {
+      followTip = false;
+      path.removeAttribute("mask");
+      revealPath.style.strokeDasharray = revealPath.style.strokeDashoffset = "";
+      faq.classList.remove("is-hidden");
+      items.forEach((li) => li.classList.remove("is-dot", "is-in"));
+      layout();
+    }
+    async function reveal(instant) {
+      if (revealed) return;
+      revealed = true;
+      if (instant) { finishReveal(); return; }
+      layout();
+      hideLine();
+      const measure = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const lengths = pathParts.prefixes.map((pd) => { measure.setAttribute("d", pd); return measure.getTotalLength(); });
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      let at = 0;                            // how much of the line is drawn
+      for (let i = 0; i < items.length; i++) {
+        const to = lengths[i];
+        // number 1 appears where the bear lands; from there the bear swims
+        // the line down, drawing it as it goes
+        followTip = i > 0;
+        wake();
+        if (to > at) {
+          await revealPath.animate(
+            [{ strokeDashoffset: `${L - at}px` }, { strokeDashoffset: `${L - to}px` }],
+            { duration: 1300, easing: "cubic-bezier(.45,0,.4,1)", fill: "forwards" }).finished;
+        } else {
+          await wait(350);                   // a short beat after landing
+        }
+        revealPath.style.strokeDashoffset = `${L - to}px`;
+        at = to;
+        items[i].classList.add("is-dot");    // the number pops in...
+        await wait(280);
+        items[i].classList.add("is-in");     // ...then its question fades in
+        await wait(i < items.length - 1 ? 520 : 1100);
+      }
+      finishReveal();
+    }
+    // keyboard users never wait: tabbing into the questions shows them now
+    faq.addEventListener("focusin", () => reveal(true), { once: true });
+    const trip = document.createElement("div");
+    trip.className = "bear-trip";
+    trip.setAttribute("aria-hidden", "true");
+    trip.innerHTML = '<div class="bear-trip__rider"><div class="bear-trip__bob">' +
+      '<img class="bear-trip__bear" src="assets/faq-bear.webp" alt="" />' +
+      '<div class="bear-trip__bubble"></div></div></div>';
+    document.body.appendChild(trip);
+    const rider = trip.querySelector(".bear-trip__rider");
+    const bob = trip.querySelector(".bear-trip__bob");
+    const bubble = trip.querySelector(".bear-trip__bubble");
+    let D = 0, W = 0, layerTop = 0, seamY = 0, done = false, ticking = false;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+    function place() {                       // layer over the sea + reef, sizes from the real bear
+      const seaTop = sea.getBoundingClientRect().top + window.scrollY;
+      layerTop = seaTop;
+      seamY = reef.getBoundingClientRect().top + window.scrollY - seaTop;   // the edge, in layer px
+      trip.style.top = `${seaTop.toFixed(0)}px`;
+      trip.style.height = `${(sea.offsetHeight + reef.offsetHeight).toFixed(0)}px`;
+      W = bearImg.offsetWidth || 150;
+      D = W * 1.5;                           // the bubble is a bit bigger than the bear
+      rider.style.width = rider.style.height = `${D.toFixed(0)}px`;
+      rider.style.setProperty("--bw", `${W.toFixed(0)}px`);
+    }
+    function floatPos(p) {                   // where the bubble is at progress p (layer px)
+      const vw = document.documentElement.clientWidth;
+      const e = ease(p);
+      const x = -D + e * (vw * 0.46 - D / 2 + D);
+      // swims across, nearly level, low enough to stay clear of the sponsor
+      // logos (it can dip over the edge into the FAQ: the layer spans both)
+      // (on phones the logos come closer to the edge, so it rides lower, across it)
+      const lift = vw < 760 ? 0.3 : 0.62;
+      const y = seamY - D * lift + Math.sin(p * Math.PI * 3) * D * 0.03;
+      return { x, y };
+    }
+    function update() {
+      ticking = false;
+      if (done) return;
+      const p = seamProgress();
+      const { x, y } = floatPos(p);
+      rider.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if (p >= 1) popAndDive(x, y);
+    }
+    function popAndDive(x, y) {
+      done = true;
+      window.removeEventListener("scroll", onScroll);
+      // pop: the bubble wobbles (squash and stretch), then bursts: it
+      // flashes and vanishes, a ring rushes out, short chalky "pop" strokes
+      // shoot out around it and little droplets scatter
+      const POP = 170;                       // ms of wobble before the burst
+      bubble.animate([
+        { transform: "scale(1)", opacity: .9 },
+        { transform: "scale(1.08, .92)", opacity: .9, offset: 0.4 },
+        { transform: "scale(.95, 1.06)", opacity: .95, offset: 0.75 },
+        { transform: "scale(1.04)", opacity: 1 }
+      ], { duration: POP, easing: "ease-in-out", fill: "forwards" }).onfinish = () => {
+        bubble.animate([{ transform: "scale(1.04)", opacity: 1, filter: "brightness(1.6)" },
+                        { transform: "scale(1.3)", opacity: 0, filter: "brightness(1)" }],
+          { duration: 180, easing: "ease-out", fill: "forwards" });
+        const ring = document.createElement("div");
+        ring.className = "bear-trip__ring";
+        bob.appendChild(ring);
+        ring.animate([{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.65)", opacity: 0 }],
+          { duration: 420, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => ring.remove();
+        for (let i = 0; i < 10; i++) {       // pop strokes
+          const a = (i / 10) * 360 + (i % 2) * 12;
+          const len = D * (i % 2 ? 0.09 : 0.14);
+          const line = document.createElement("div");
+          line.className = "bear-trip__spark";
+          line.style.height = `${len.toFixed(0)}px`;
+          line.style.left = `${(D / 2 - 1.5).toFixed(0)}px`;
+          line.style.top = `${(D / 2 - len / 2).toFixed(0)}px`;
+          bob.appendChild(line);
+          line.animate([
+            { transform: `rotate(${a}deg) translateY(${(-D * 0.5).toFixed(0)}px) scaleY(1)`, opacity: 1 },
+            { transform: `rotate(${a}deg) translateY(${(-D * 0.8).toFixed(0)}px) scaleY(.3)`, opacity: 0 }
+          ], { duration: 360, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => line.remove();
+        }
+        for (let i = 0; i < 9; i++) {        // droplets
+          const a = (i / 9) * Math.PI * 2 + 0.3;
+          const s = D * (0.06 + (i % 3) * 0.035);
+          const drop = document.createElement("div");
+          drop.className = "bear-trip__drop";
+          drop.style.width = `${s.toFixed(0)}px`;
+          drop.style.left = `${(D / 2 - s / 2).toFixed(0)}px`;
+          drop.style.top = `${(D / 2 - s / 2).toFixed(0)}px`;
+          bob.appendChild(drop);
+          const dx = Math.cos(a) * D * 0.8, dy = Math.sin(a) * D * 0.8 - D * 0.25;
+          drop.animate([{ transform: "translate(0,0) scale(.6)", opacity: .9 },
+                        { transform: `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(1)`, opacity: 0 }],
+            { duration: 700, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }).onfinish = () => drop.remove();
+        }
+      };
+      // dive: turn to face straight down (the art faces right, so +80deg
+      // points its nose down), swim down to question 1, then level out
+      bob.style.animation = "none";
+      const r = bearImg.getBoundingClientRect();
+      const tx = r.left + r.width / 2 - D / 2;
+      const ty = r.top + window.scrollY - layerTop + r.height / 2 - D / 2;
+      const T = (px, py, deg) => `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${deg}deg)`;
+      const dive = rider.animate([
+        { transform: T(x, y, 0), easing: "ease-out" },
+        { transform: T(x, y - D * 0.1, 80), offset: 0.22, easing: "cubic-bezier(.5,0,.3,1)" },   // turn nose-down
+        { transform: T(x + (tx - x) * 0.85, y + (ty - y) * 0.9, 80), offset: 0.78, easing: "ease-out" }, // swim down
+        { transform: T(tx, ty, 0) }                                                                  // level out by question 1
+      ], { duration: 2000, delay: POP + 120, fill: "forwards" });
+      // bubbles stream up off the bear as it dives, more the faster it goes
+      let lastX = null, lastY = 0, acc = 0;
+      (function stream() {
+        if (dive.playState === "finished") return;
+        const lr = trip.getBoundingClientRect(), rr = rider.getBoundingClientRect();
+        const cx = rr.left - lr.left + rr.width / 2, cy = rr.top - lr.top + rr.height / 2;
+        if (lastX !== null) {
+          acc += Math.hypot(cx - lastX, cy - lastY) * 0.12;
+          while (acc >= 1) { acc -= 1; puff(trip, cx, cy - D * 0.15, 3, W * 0.55); }
+        }
+        lastX = cx; lastY = cy;
+        requestAnimationFrame(stream);
+      })();
+      dive.onfinish = () => {                // hand over to the real bear, then grow the questions
+        bear.classList.remove("is-away");
+        rider.style.visibility = "hidden";
+        setTimeout(() => trip.remove(), 1800);   // let the last trail bubbles float away
+        layout();
+        reveal(false);
+      };
+    }
+    function onScroll() {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }
+    place();
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", () => { if (!done) { place(); update(); } });
+    if (!bearImg.complete) bearImg.addEventListener("load", () => { if (!done) { place(); update(); } });
+  }
+  }
+  const afterLoad = () => requestAnimationFrame(() => requestAnimationFrame(setupTrip));
+  if (document.readyState === "complete") afterLoad();
+  else window.addEventListener("load", afterLoad, { once: true });
+
+  // Small bubbles rising from the reef up into the sea: drawn twice,
+  // identically, in .reef-rise--reef and .reef-rise--sea (see styles.css).
+  const reefRise = document.querySelectorAll(".reef-rise");
+  if (reefRise.length) {
+    const R = (i, n) => ((Math.sin(i * 33.71 + n * 12.17) * 43758.5453) % 1 + 1) % 1;
+    for (let i = 0; i < 6; i++) {
+      const t = 14 + R(i, 1) * 9;                 // 14-23 s for the whole rise
+      const style = `--x:${(6 + i * 15.5 + R(i, 2) * 7).toFixed(1)};--s:${(3.5 + R(i, 3) * 4).toFixed(1)};` +
+        `--t:${t.toFixed(1)}s;--d:-${(R(i, 4) * t).toFixed(1)}s;--w:${(2.6 + R(i, 5) * 2).toFixed(1)}s`;
+      reefRise.forEach((layer) => {
+        const b = document.createElement("div");
+        b.className = "rise-bubble";
+        b.style.cssText = style;
+        layer.appendChild(b);
+      });
+    }
+  }
+
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(list);
+  window.addEventListener("resize", layout);
+  if (bearImg && !bearImg.complete) bearImg.addEventListener("load", layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  layout();
+})();
+// ---------- About scene ----------
+// Its own block, so a problem here can't stop anything else on the page.
+// Everything sits in its place (nothing flies in); wide, the scene holds
+// still on screen for a short stretch of scrolling, then scrolls on:
+// Roaree on his rock, the little rocks, the stat bubbles and the message in
+// a bottle are simply there, with only their gentle idle loops (CSS). The
+// one thing that happens: once the scroll is well into view, the bottle
+// uncorks, the scroll slides out and unrolls, and the letter writes itself
+// in (on a short timer; see "the letter writes itself in"); it rolls back
+// in once it's below the window again.
+// Wide screens show the scene side by side (Roaree left, the letter right);
+// phones and short windows stack it in one column (flowQuery).
+// p = how far you are through #about after its top reaches the top of the
+// window (0) until its bottom reaches the bottom (1): the water drifts a
+// little (parallax) the whole way, so scrolling still feels alive while the
+// scene holds; then over the open water below the scene it darkens and the
+// bottom fades into Tracks (--end).
+// Reduced motion: the scroll is simply open and the letter written.
+(() => {
+  const about = document.querySelector(".about");
+  if (!about) return;
+  const flowQuery = window.matchMedia("(max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (prefers-reduced-motion: reduce)");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const seg = (v, a, b) => clamp01((v - a) / (b - a));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  let seed = 20270206;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // ----- generated bubbles (same pattern every visit) -----
+  const rising = about.querySelector(".about__rising");
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement("span");
+    b.className = "about-rise";
+    const t = 12 + rand() * 10;
+    b.style.cssText = `--x:${((i / 14) * 100 + rand() * 5).toFixed(1)};--s:${Math.round(14 + rand() * 40)};` +
+      `--t:${t.toFixed(1)}s;--d:-${(rand() * t).toFixed(1)}s;--w:${Math.round(8 + rand() * 18)}px`;
+    rising.appendChild(b);
+  }
+
+  // ----- split text into letters / words -----
+  // Screen readers get the plain text (sr-only); the animated copy is hidden.
+  const splits = [];
+  about.querySelectorAll("[data-split]").forEach((el) => {
+    const mode = el.dataset.split, text = el.textContent.trim();
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = text;
+    const vis = document.createElement("span");
+    vis.setAttribute("aria-hidden", "true");
+    const units = [];
+    const add = (str, cls) => {
+      const s = document.createElement("span");
+      s.className = "split-unit " + cls;
+      s.textContent = str;
+      s._r = (rand() - .5) * 50;               // letters wobble in at an angle
+      units.push(s);
+      vis.appendChild(s);
+    };
+    if (mode === "chars") {
+      for (const ch of text) ch === " " ? vis.append(" ") : add(ch, "split-char");
+    } else {
+      text.split(/\s+/).forEach((w, i) => { if (i) vis.append(" "); add(w, "split-word"); });
+    }
+    el.textContent = "";
+    el.append(sr, vis);
+    splits.push({ el, mode, units, from: +el.dataset.from, to: +el.dataset.to });
+  });
+
+  const card = about.querySelector(".about__card");
+  const hold = about.querySelector(".about__hold");
+  const scroll = about.querySelector(".scroll");
+  const bottle = about.querySelector(".bottle");
+  const roaree = about.querySelector(".about__roaree");
+  // things that fade in with the letter: the FAQ link
+  const pieces = [...about.querySelectorAll(".scroll__actions")].map((el) => ({
+    el, from: +el.dataset.from, to: +el.dataset.to, kind: "fade",
+  }));
+
+  let wide = !flowQuery.matches;     // the side-by-side scene (else one column)
+
+  // the message in a bottle: opens once it's well into view (the note slides
+  // away inside the glass, the scroll slides out of the mouth and unrolls;
+  // the steps are CSS transitions) and rolls back in once it's below the
+  // window. Click the bottle for bubbles.
+  const mouthOf = (b) => {
+    // the mouth is at the top of the upright drawing (47.7% of its height
+    // above the centre), turned by --tilt around the bottle's centre
+    const art = b.querySelector(".bottle__art") || b;
+    const r = b.getBoundingClientRect();
+    const t = (parseFloat(getComputedStyle(b).getPropertyValue("--tilt")) || 0) * Math.PI / 180;
+    const m = art.offsetHeight * .477;
+    return [r.left + r.width / 2 + m * Math.sin(t), r.top + r.height / 2 - m * Math.cos(t)];
+  };
+  let isOpen = false;
+  function setOpen(open) {
+    if (open === isOpen) return;
+    isOpen = open;
+    scroll.classList.toggle("is-open", open);
+    bottle.classList.toggle("is-open", open);
+    if (open) { const [x, y] = mouthOf(bottle); blowAt(x, y, 6); }   // pop!
+    setLetter(open);
+  }
+
+  // ----- the letter writes itself in -----
+  // Once the scroll is out and unrolling, its lines write in on their own,
+  // on a short timer instead of the scroll position, so you can just stop
+  // and read. The clock runs 0 -> 1 over WRITE ms (after a short wait for
+  // the unroll) and the lines' data-from / data-to windows (.12-.62) are
+  // spread over it, so they still come in order: "Who is ADI?", its words,
+  // "About DevFest", its words, the FAQ link. Rolled back up, the words fade
+  // out quickly.
+  const WRITE = 2800;
+  let letter = 0, letterGoal = 0, letterStart = 0, letterRaf = 0, letterLast = 0;
+  function drawLetter() {
+    const lp = reduceMotion.matches ? 1 : .12 + .5 * letter;
+    for (const s of splits) {
+      const t = seg(lp, s.from, s.to), n = s.units.length, w = s.mode === "chars" ? 3 : 6;
+      s.units.forEach((u, i) => setUnit(u, clamp01((t * (n + w) - i) / w), s.mode));
+    }
+    for (const pc of pieces) {
+      if (pc.kind !== "fade") continue;
+      const t = seg(lp, pc.from, pc.to);
+      pc.el.style.opacity = t;
+      pc.el.style.transform = t < 1 ? `translateY(${((1 - t) * 1.2).toFixed(2)}em)` : "";
+      pc.el.style.pointerEvents = t < .5 ? "none" : "";
+    }
+  }
+  function tickLetter(now) {
+    const dt = letterLast ? now - letterLast : 0;
+    letterLast = now;
+    if (letterGoal) { if (now >= letterStart) letter = Math.min(1, letter + dt / WRITE); }
+    else letter = Math.max(0, letter - dt / 400);
+    drawLetter();
+    letterRaf = letter !== letterGoal ? requestAnimationFrame(tickLetter) : 0;
+    if (!letterRaf) letterLast = 0;
+  }
+  function setLetter(open) {
+    letterGoal = open ? 1 : 0;
+    // wait for the unroll to start (wide, it first slides out of the bottle)
+    if (open) letterStart = performance.now() + (wide ? 1050 : 300);
+    if (!letterRaf) { letterLast = 0; letterRaf = requestAnimationFrame(tickLetter); }
+  }
+
+  // wide: if the open scroll wouldn't fit under the top of the window
+  // (narrower windows), shrink the card's font-size a little (all of its
+  // sizes are in em); never below 12px
+  // The open letter has to end above the turtle's lane along the bottom (so
+  // it never swims behind the paper); if it would not, the letter's type
+  // is scaled down a little until it does.
+  const turtleEl = document.querySelector(".turtle");
+  function fitCard() {
+    card.style.fontSize = "";
+    if (!wide) return;
+    const vh = window.innerHeight;
+    // the turtle's highest point: bottom 3vh, rising 1.6vh, bobbing 6px
+    const floor = turtleEl ? vh * (.97 - .016 - .015) - turtleEl.offsetHeight - 6 : vh * .96;
+    // (the text rewraps as it shrinks, so search for the largest size that fits)
+    const fits = () => card.offsetTop + scroll.offsetTop + scroll.offsetHeight + parseFloat(getComputedStyle(card).fontSize) <= floor;
+    if (fits()) return;
+    let lo = 12, hi = parseFloat(getComputedStyle(card).fontSize);
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      card.style.fontSize = mid.toFixed(2) + "px";
+      if (fits()) lo = mid; else hi = mid;
+    }
+    card.style.fontSize = lo.toFixed(2) + "px";
+  }
+
+  // Roaree's rock: all of the drawing, fitted to the screen height, when
+  // wide; on phones just the rock, its little rocks and Roaree, centred
+  // (x -28..604, y 350..940; the same 600 / 560 shape as the box in
+  // styles.css)
+  const denArt = about.querySelector(".about__den-art");
+  const fitDen = () => {
+    if (!denArt) return;
+    denArt.setAttribute("viewBox", wide ? "0 0 600 1000" : "-28 350 632 590");
+    denArt.setAttribute("preserveAspectRatio", wide ? "xMinYMid meet" : "xMinYMin slice");
+  };
+  fitDen();
+
+  function setUnit(u, t, mode) {
+    const q = Math.round(t * 40) / 40;            // skip tiny changes
+    if (u._q === q) return;
+    u._q = q;
+    if (q >= 1) { u.style.cssText = ""; return; }
+    u.style.opacity = q;
+    if (mode === "chars") {
+      u.style.transform = `translateY(${((1 - q) * .6).toFixed(3)}em) scale(${(.85 + .15 * q).toFixed(3)})`;
+    } else {
+      u.style.transform = `translateY(${((1 - q) * .55).toFixed(3)}em)`;
+      u.style.filter = q > 0 ? `blur(${((1 - q) * 4).toFixed(1)}px)` : "";
+    }
+  }
+
+  function update() {
+    ticking = false;
+    const vh = window.innerHeight;
+    const r = about.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > vh + 50) return;   // off screen: nothing to do
+    const total = Math.max(1, about.offsetHeight - vh);
+    const p = clamp01(-r.top / total);
+    // wide: the scene holds still first (.about__hold), then the open water
+    // below it darkens into Tracks; in one column it's just the end of the
+    // long page
+    const held = wide ? clamp01((hold.offsetHeight - vh) / total) : 0;
+    const end = wide ? smooth(seg(p, held + .15 * (1 - held), 1)) : seg(p, .9, 1);
+    about.style.setProperty("--p", p.toFixed(4));
+    about.style.setProperty("--end", end.toFixed(4));
+
+    // the letter's words + FAQ link (on their own timer; see setLetter)
+    drawLetter();
+    if (reduceMotion.matches) return;
+
+    // the scroll unrolls and writes itself in once it's well into view
+    // (and rolls back in once it's below the window again)
+    const st = scroll.getBoundingClientRect().top;
+    if (st < vh * .78) setOpen(true);
+    else if (st > vh) setOpen(false);
+  }
+
+  // ----- Bubble play -----
+  // Click a rising bubble to pop it:
+  // a ring + droplets, and it comes back a few seconds later. Stat bubbles
+  // pop too (the words hang in the water) and blow back up with a jelly
+  // bounce; they also lean away from the mouse. Click the open water to blow
+  // a few bubbles from that spot; click Roaree and he wiggles and blows some.
+  // Effects live in .about__fx (in the sticky front layer).
+  const fx = about.querySelector(".about__fx");
+  const fore = about.querySelector(".about__fore");
+  const make = (cls) => { const d = document.createElement("i"); d.className = cls; return d; };
+
+  function popAt(cx, cy, size) {
+    const r = fore.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const ring = make("fx-ring");
+    ring.style.width = ring.style.height = size + "px";
+    fx.appendChild(ring);
+    const at = `translate(${x - size / 2}px, ${y - size / 2}px)`;
+    ring.animate([{ transform: at + " scale(.7)", opacity: 1 }, { transform: at + " scale(1.5)", opacity: 0 }],
+      { duration: 380, easing: "ease-out" }).onfinish = () => ring.remove();
+    if (reduceMotion.matches) return;
+    const n = 7 + Math.round(size / 40);
+    for (let i = 0; i < n; i++) {
+      const d = make("fx-drop");
+      fx.appendChild(d);
+      const a = (i / n) * Math.PI * 2 + Math.random() * .5, dist = size * (.45 + Math.random() * .5), s = .5 + Math.random() * .9;
+      d.animate([
+        { transform: `translate(${x}px, ${y}px) scale(${s})`, opacity: 1 },
+        { transform: `translate(${x + Math.cos(a) * dist}px, ${y + Math.sin(a) * dist + 14}px) scale(${s * .3})`, opacity: 0 },
+      ], { duration: 420 + Math.random() * 260, easing: "cubic-bezier(.2, .8, .4, 1)" }).onfinish = () => d.remove();
+    }
+  }
+
+  function blowAt(cx, cy, count) {
+    if (reduceMotion.matches || fx.childElementCount > 150) return;
+    const r = fore.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    for (let i = 0; i < count; i++) {
+      const b = make("fx-bubble"), s = 10 + Math.random() * 26;
+      b.style.width = s + "px";
+      fx.appendChild(b);
+      const rise = 160 + Math.random() * 260, drift = (Math.random() - .5) * 80;
+      const x0 = x - s / 2 + (Math.random() - .5) * 16, y0 = y - s / 2;
+      b.animate([
+        { transform: `translate(${x0}px, ${y0}px) scale(.3)`, opacity: 0 },
+        { transform: `translate(${x0 + drift * .3}px, ${y0 - rise * .2}px) scale(1)`, opacity: .95, offset: .15 },
+        { transform: `translate(${x0 - drift * .4}px, ${y0 - rise * .6}px) scale(1)`, opacity: .9, offset: .6 },
+        { transform: `translate(${x0 + drift}px, ${y0 - rise}px) scale(1.05)`, opacity: 0 },
+      ], { duration: 1600 + Math.random() * 1400, delay: i * 90, easing: "ease-out", fill: "backwards" }).onfinish = () => b.remove();
+    }
+  }
+
+  function popBubble(el, backAfter) {
+    const r = el.getBoundingClientRect();
+    popAt(r.left + r.width / 2, r.top + r.height / 2, r.width);
+    el.classList.remove("is-back");
+    el.classList.add("is-popped");
+    setTimeout(() => {
+      el.classList.add("is-back");
+      el.classList.remove("is-popped");
+      setTimeout(() => el.classList.remove("is-back"), 700);
+    }, backAfter);
+  }
+
+  function popStat(b) {
+    if (b.classList.contains("is-burst")) return;
+    const r = b.getBoundingClientRect();
+    popAt(r.left + r.width / 2, r.top + r.height / 2, r.width * .9);
+    b.classList.remove("is-reform");
+    b.classList.add("is-burst");
+    setTimeout(() => {
+      b.classList.remove("is-burst");
+      void b.offsetWidth;                        // restart the reform animation
+      b.classList.add("is-reform");
+    }, 1100);
+  }
+  about.addEventListener("animationend", (e) => {
+    if (e.animationName === "stat-reform") e.target.classList.remove("is-reform");
+  });
+
+  about.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("a, button")) return;                       // links work as usual
+    const b = t.closest(".bottle");
+    if (b) { const [x, y] = mouthOf(b); blowAt(x, y, 4); return; }   // the bottle: bubbles from its mouth
+    if (t.matches(".about-rise, .about__dots i")) { popBubble(t, 2500); return; }
+    if (t.matches(".fore-bubble")) { popBubble(t, 4500); return; }
+    const stat = t.closest(".stat__bubble");
+    if (stat) { popStat(stat); return; }
+    const turtle = t.closest(".turtle");
+    if (turtle) {                                             // the turtle: a spin + bubbles
+      turtle.classList.remove("is-happy");
+      void turtle.offsetWidth;
+      turtle.classList.add("is-happy");
+      clearTimeout(turtle._happy);
+      turtle._happy = setTimeout(() => turtle.classList.remove("is-happy"), 1500);
+      const h = turtle.querySelector(".turtle__head").getBoundingClientRect();
+      const s = turtle.querySelector(".turtle__shell").getBoundingClientRect();
+      const right = h.left + h.width / 2 > s.left + s.width / 2;   // which way it faces
+      blowAt(right ? h.right - h.width * .08 : h.left + h.width * .08, h.top + h.height * .3, 6);
+      return;
+    }
+    if (t === roaree) {
+      roaree.classList.remove("is-waving");
+      void roaree.offsetWidth;
+      roaree.classList.add("is-waving");
+      const r = roaree.getBoundingClientRect();
+      blowAt(r.left + r.width * .227, r.top + r.height * .47, 6);   // his mouth
+      return;
+    }
+    if (t.closest(".scroll")) return;                         // reading / selecting text
+    blowAt(e.clientX, e.clientY, 5 + Math.floor(Math.random() * 3));
+  });
+
+  // stat bubbles lean away from the mouse
+  const statBubbles = [...about.querySelectorAll(".stat__bubble")];
+  let mx = -1e4, my = -1e4, leanQueued = false;
+  function lean() {
+    leanQueued = false;
+    for (const b of statBubbles) {
+      const r = b.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - mx, dy = r.top + r.height / 2 - my, d = Math.hypot(dx, dy), R = r.width * 1.1;
+      if (d < R && d > 1) {
+        const f = (1 - d / R) * 22;
+        b.style.setProperty("--nx", (dx / d * f).toFixed(1) + "px");
+        b.style.setProperty("--ny", (dy / d * f).toFixed(1) + "px");
+      } else {
+        b.style.removeProperty("--nx");
+        b.style.removeProperty("--ny");
+      }
+    }
+  }
+  about.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || reduceMotion.matches) return;
+    mx = e.clientX; my = e.clientY;
+    if (!leanQueued) { leanQueued = true; requestAnimationFrame(lean); }
+  });
+  about.addEventListener("pointerleave", () => { mx = my = -1e4; lean(); });
+
+  let ticking = false;
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+
+  // switching between the wide scene and one column: start fresh
+  function onMode() {
+    wide = !flowQuery.matches;
+    for (const el of [card, scroll]) el.removeAttribute("style");
+    for (const pc of pieces) pc.el.style.transform = pc.el.style.opacity = pc.el.style.pointerEvents = "";
+    fitDen();
+    fitCard();
+    for (const s of splits) s.units.forEach((u) => { u._q = undefined; });
+    request();
+  }
+  if (flowQuery.addEventListener) flowQuery.addEventListener("change", onMode);
+
+  // only animate the CSS loops (sparkles, bubbles, Roaree) while on screen
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => about.classList.toggle("is-visible", e.isIntersecting)).observe(about);
+  }
+  window.addEventListener("scroll", request, { passive: true });
+  window.addEventListener("resize", () => { fitCard(); request(); });
+  if (document.fonts) document.fonts.ready.then(() => { fitCard(); request(); });
+  fitCard();
+  update();
+})();
+
+
+// ---------- Hero intro: the drawing paints itself in (first visit) ----------
+// The little script in <head> sets html.intro-on on a first visit (or with
+// ?intro in the URL), which hides the finished drawing behind paper (.intro).
+// Here the drawing's own layers (assets/hero/, exported from the Procreate
+// file) are painted back in through moving masks:
+//   0.0s  pencil lines sweep in from the left
+//   0.9s  the blue sky soaks down from the top (with a darker wet edge)
+//   1.5s  the water spreads out, color wicks up into the buildings, bushes bloom
+//   2.3s  the blimp flies in from the right; the ribbon draws itself behind it
+//   3.0s  the labels ink in, one building at a time; then the sparkles
+//   ~4.6s the finished drawing (identical) takes over and the paper fades away
+// A click, key, wheel, touch or scroll skips straight to the end. It's
+// remembered (localStorage) so it plays once; if the layers take too long to
+// load it's skipped. Its own block, so a problem here can't break the page.
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains("intro-on")) return;
+  const stage = document.querySelector(".hero .stage");
+  const blimp = stage && stage.querySelector(".blimp");
+  const anchor = stage && stage.querySelector(".hotspots");
+  const end = () => root.classList.remove("intro-on", "intro-sky");
+  if (!stage || !blimp || !anchor || window.scrollY > 40) { end(); return; }
+  try { localStorage.setItem("devfest-intro-seen", "1"); } catch (e) {}
+
+  const DIR = "assets/hero/";
+  // label positions, % of the art (left, top, width, height), left to right
+  const LABELS = [
+    ["tracks", 47.02, 55.83, 1.69, 18.78], ["about", 47.36, 81.0, 7.39, 2.92],
+    ["schedule", 65.83, 27.14, 1.67, 22.83], ["sponsors", 71.89, 61.53, 1.61, 22.86],
+    ["speakers", 80.73, 51.92, 1.75, 26.06], ["faq", 87.2, 48.72, 1.78, 8.69],
+    ["judges", 93.09, 64.92, 1.84, 19.44]
+  ];
+
+  // smooth value noise (seeded, so the paint spreads the same way every time)
+  const hash = (x, y, s) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 982451653);
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  };
+  const vnoise = (x, y, s) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x, y, s) => { let f = 0, amp = .5, fr = 1; for (let o = 0; o < 4; o++) { f += amp * vnoise(x * fr, y * fr, s + o * 17); amp *= .5; fr *= 2.03; } return f; };
+  // where each layer paints first (0) to last (1)
+  const MAPS = {
+    lines:     (x, y) => x * .88 + fbm(x * 9, y * 5, 3) * .12,
+    sky:       (x, y) => y * .55 + fbm(x * 5, y * 2.8, 11) * .45,
+    water:     (x, y) => fbm(x * 6, y * 3, 41) * .7 + Math.abs(x - .5) * .3,
+    buildings: (x, y) => (1 - y) * .55 + fbm(x * 7, y * 3.5, 29) * .45,
+    bushes:    (x, y) => fbm(x * 10, y * 5, 53),
+    ribbon:    (x, y) => (1 - x) * .93 + fbm(x * 8, y * 4, 67) * .07
+  };
+
+  const intro = document.createElement("div");
+  intro.className = "intro"; intro.setAttribute("aria-hidden", "true");
+  stage.insertBefore(intro, anchor);
+
+  // One layer painted in through a soft, noisy mask (computed small, scaled up).
+  const MW = 320, MH = 180;
+  class Reveal {
+    constructor(name, edge, wet) {
+      this.edge = edge; this.wet = wet; this.t = 0;
+      this.img = new Image(); this.img.decoding = "async"; this.img.src = DIR + name + ".webp";
+      this.canvas = document.createElement("canvas"); intro.appendChild(this.canvas);
+      this.ctx = this.canvas.getContext("2d");
+      this.mask = document.createElement("canvas"); this.mask.width = MW; this.mask.height = MH;
+      this.mctx = this.mask.getContext("2d"); this.mdata = this.mctx.createImageData(MW, MH);
+      if (wet) {
+        this.band = document.createElement("canvas"); this.band.width = MW; this.band.height = MH;
+        this.bctx = this.band.getContext("2d"); this.bdata = this.bctx.createImageData(MW, MH);
+        this.tmp = document.createElement("canvas");
+      }
+      const f = MAPS[name], m = new Float32Array(MW * MH); let lo = Infinity, hi = -Infinity;
+      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+        const v = f(x / (MW - 1), y / (MH - 1)); m[y * MW + x] = v; if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      for (let i = 0; i < m.length; i++) m[i] = (m[i] - lo) / (hi - lo || 1);
+      this.map = m;
+    }
+    set(t) {
+      t = Math.max(0, Math.min(1, t));
+      if (t === this.t && this.drawn) return;
+      this.t = t; this.drawn = true; this.draw();
+    }
+    draw() {
+      const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(2, Math.round(Math.min(r.width * dpr, 1920))), H = Math.round(W * 9 / 16);
+      if (this.canvas.width !== W) { this.canvas.width = W; this.canvas.height = H; if (this.tmp) { this.tmp.width = W; this.tmp.height = H; } }
+      const ctx = this.ctx;
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
+      if (this.t <= 0 || !this.img.naturalWidth) return;
+      if (this.t >= 1) { ctx.drawImage(this.img, 0, 0, W, H); return; }
+      const e = this.edge, th = this.t * (1 + e), d = this.mdata.data, m = this.map, bd = this.wet ? this.bdata.data : null;
+      for (let i = 0; i < m.length; i++) {
+        const a = Math.max(0, Math.min(1, (th - m[i]) / e));
+        d[i * 4 + 3] = a * 255;
+        if (bd) bd[i * 4 + 3] = Math.min(1, a * (1 - a) * 4) * 255;
+      }
+      this.mctx.putImageData(this.mdata, 0, 0);
+      ctx.drawImage(this.img, 0, 0, W, H);
+      ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(this.mask, 0, 0, W, H);
+      if (this.wet) {   // pigment pooling at the wet front: a darker edge that travels with the paint
+        this.bctx.putImageData(this.bdata, 0, 0);
+        const t = this.tmp.getContext("2d");
+        t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, W, H);
+        t.drawImage(this.img, 0, 0, W, H); t.globalCompositeOperation = "destination-in"; t.drawImage(this.band, 0, 0, W, H);
+        ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = this.wet; ctx.drawImage(this.tmp, 0, 0, W, H); ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  // stacked like the drawing, back to front
+  const R = {
+    sky: new Reveal("sky", .14, .45), ribbon: new Reveal("ribbon", .06, 0),
+    buildings: new Reveal("buildings", .12, .5), water: new Reveal("water", .15, 0),
+    bushes: new Reveal("bushes", .2, 0), lines: new Reveal("lines", .05, 0)
+  };
+  const labels = LABELS.map(([name, x, y, w, h]) => {
+    const im = document.createElement("img"); im.className = "intro__label"; im.alt = ""; im.src = DIR + "label-" + name + ".webp";
+    Object.assign(im.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%" });
+    intro.appendChild(im); return im;
+  });
+  const sparkles = document.createElement("img");
+  sparkles.className = "intro__layer intro__sparkles"; sparkles.alt = ""; sparkles.src = DIR + "sparkles.webp";
+  intro.appendChild(sparkles);
+
+  const ease = { inOut: (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, out: (p) => 1 - Math.pow(1 - p, 3) };
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  let raf = 0, start = 0, finished = false, flyFrom = 0, ribbonEnd = 0, arrived = false;
+
+  // the blimp flies in from past the right edge to where it rests at the top of the page
+  function blimpAt(p) {
+    const off = flyFrom * (1 - p);
+    blimp.style.transform = `translateX(${off.toFixed(1)}px)`;
+    // the ribbon appears behind the blimp's tail (20% along it)
+    const s = stage.getBoundingClientRect(), b = blimp.getBoundingClientRect();
+    const tail = (b.left + b.width * .2 - s.left) / s.width;
+    const t = clamp01(((1 - tail) + R.ribbon.edge / 2) / (1 + R.ribbon.edge));
+    if (p >= 1) ribbonEnd = t;
+    R.ribbon.set(t);
+  }
+
+  const TRACKS = [
+    [0,    1.3, ease.inOut, (p) => R.lines.set(p)],
+    [0.9,  1.3, ease.inOut, (p) => { if (p > 0) root.classList.add("intro-sky"); R.sky.set(p); }],
+    [1.5,  0.9, ease.inOut, (p) => R.water.set(p)],
+    [1.6,  1.2, ease.inOut, (p) => R.buildings.set(p)],
+    [2.2,  0.7, ease.inOut, (p) => R.bushes.set(p)],
+    [2.3,  1.6, ease.out,   (p) => { if (!arrived) { blimpAt(p); arrived = p >= 1; } }],
+    [3.9,  0.6, ease.out,   (p) => { if (p > 0) R.ribbon.set(ribbonEnd + (1 - ribbonEnd) * p); }]
+  ];
+  const LABEL_AT = 3.0, LABEL_GAP = .12, SPARKLES_AT = 3.9, DONE_AT = 4.6;
+
+  function frame(now) {
+    const el = (now - start) / 1000;
+    for (const [at, dur, ez, fn] of TRACKS) if (el >= at) fn(ez(clamp01((el - at) / dur)));
+    labels.forEach((l, i) => { if (el >= LABEL_AT + i * LABEL_GAP && !l.classList.contains("is-in")) l.classList.add("is-in"); });
+    if (el >= SPARKLES_AT) sparkles.classList.add("is-in");
+    if (el >= DONE_AT) finish(); else raf = requestAnimationFrame(frame);
+  }
+
+  function finish() {
+    if (finished) return; finished = true;
+    cancelAnimationFrame(raf);
+    stopListening();
+    blimp.style.transform = "";
+    end();                                  // the finished drawing is shown underneath
+    intro.classList.add("is-done");         // and the paper fades away
+    setTimeout(() => intro.remove(), 900);
+  }
+
+  // skip on any interaction
+  const SKIP = ["pointerdown", "keydown", "wheel", "touchstart"];
+  const onScroll = () => { if (window.scrollY > 10) finish(); };
+  function stopListening() { SKIP.forEach((t) => window.removeEventListener(t, finish)); window.removeEventListener("scroll", onScroll); }
+  SKIP.forEach((t) => window.addEventListener(t, finish, { passive: true }));
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  // wait for the layers (but never long), then start
+  const imgs = [...Object.values(R).map((r) => r.img), sparkles, ...labels];
+  const ready = Promise.all(imgs.map((im) => im.decode ? im.decode().catch(() => {}) : Promise.resolve()));
+  const tooSlow = new Promise((res) => setTimeout(() => res("slow"), 3000));
+  Promise.race([ready, tooSlow]).then((r) => {
+    if (finished) return;
+    if (r === "slow") { finish(); return; }
+    blimp.style.transform = "none";
+    const b = blimp.getBoundingClientRect();
+    flyFrom = Math.max(0, window.innerWidth - b.left + 24);
+    blimpAt(0);
+    start = performance.now();
+    raf = requestAnimationFrame(frame);
+  });
+  window.addEventListener("resize", () => { if (!finished) Object.values(R).forEach((r) => r.draw()); });
+})();
+
+// ---------- Flowing tag (the hanging Apply pennant waves like cloth) ----------
+// The pennant is redrawn on a canvas: the paper and the words are painted
+// once, then each frame is cut into thin vertical strips that ripple up and
+// down. The ripple is zero at the string and grows toward the tail, travels
+// along the cloth, and the slopes catch light / shade like folds. Hovering
+// calms it (smaller, slower ripples) so it's easy to click. Reduced motion:
+// a gentle, still bend.
+(() => {
+  const tag = document.querySelector(".blimp-tag");
+  const card = tag && tag.querySelector(".blimp-tag__card");
+  const text = card && card.querySelector(".blimp-tag__text");
+  if (!card || !text) return;
+  const root = document.documentElement;
+  const PAPER = "assets/apply-tag-pennant.webp";
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = document.createElement("canvas");
+  canvas.className = "blimp-tag__flow";
+  canvas.setAttribute("aria-hidden", "true");
+  card.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const src = document.createElement("canvas");
+  const sctx = src.getContext("2d");
+  const imgs = {};
+  let ready = false, W = 0, H = 0, PAD = 0, dpr = 1, raf = 0, flutter = 0, flutterTo = 0, phase = 1.9, prevT = 0;
+
+  const shown = () => true;   // it rides with the blimp, intro included
+  const loadImg = (url) => imgs[url] || (imgs[url] = new Promise((res) => {
+    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url;
+  }));
+
+  async function build() {
+    const img = await loadImg(PAPER);
+    if (!img) { tag.classList.remove("is-flowing"); return false; }
+    // the normal text is only made invisible (opacity) while flowing, so its
+    // real color, font and spacing can be read here at any time
+    const cs = getComputedStyle(text);
+    W = card.offsetWidth; H = card.offsetHeight;
+    if (!W || !H) return false;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    PAD = Math.round(H * .2);
+    const box = { x: text.offsetLeft, y: text.offsetTop, w: text.offsetWidth, h: text.offsetHeight };
+    const rot = (parseFloat(cs.rotate) || 0) * Math.PI / 180;
+    const fontPx = parseFloat(cs.fontSize);
+    const ls = parseFloat(cs.letterSpacing) || 0;
+    let words = text.textContent.trim();
+    if (cs.textTransform === "uppercase") words = words.toUpperCase();
+    const color = cs.color;
+
+    src.width = Math.round(W * dpr); src.height = Math.round(H * dpr);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, W, H);
+    sctx.drawImage(img, 0, 0, W, H);
+    sctx.save();
+    sctx.translate(box.x + box.w / 2, box.y + box.h / 2);
+    sctx.rotate(rot);
+    sctx.font = `${cs.fontWeight} ${fontPx}px ${cs.fontFamily}`;
+    sctx.textBaseline = "middle";
+    sctx.fillStyle = color;
+    sctx.globalCompositeOperation = "multiply";   // printed into the paper
+    const chars = [...words];
+    const widths = chars.map((c) => sctx.measureText(c).width);
+    const total = widths.reduce((a, b) => a + b, 0) + ls * (chars.length - 1);
+    let x = -total / 2;
+    chars.forEach((c, i) => { sctx.fillText(c, x, 0); x += widths[i] + ls; });
+    sctx.restore();
+
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round((H + PAD * 2) * dpr);
+    canvas.style.top = -PAD + "px"; canvas.style.height = H + PAD * 2 + "px";
+    tag.classList.add("is-flowing");
+    return true;
+  }
+
+  function draw(time) {
+    // the wave's position advances by speed x elapsed time, so changing the
+    // speed (on hover) never makes the cloth jump through its wave
+    const dt = prevT ? Math.min(.1, (time - prevT) / 1000) : 0; prevT = time;
+    flutter += (flutterTo - flutter) * .06;
+    const Wp = canvas.width, Hp = src.height, pad = PAD * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, Wp, canvas.height);
+    const amp = H * (.095 - .045 * flutter) * dpr;    // hover: about half the ripple
+    const speed = 2.1 - .8 * flutter;                    // and a bit slower
+    phase += dt * speed;
+    const step = Math.max(2, Math.round(2 * dpr));
+    const wave = (u) => {
+      const grow = Math.pow(u, .85);                       // still at the string, freest at the tail
+      return grow * (Math.sin(u * 6.6 - phase) + .35 * Math.sin(u * 12.5 - phase * 1.7 + 1.3));
+    };
+    for (let x = 0; x < Wp; x += step) {
+      const u = (x + step / 2) / Wp;
+      const dy = amp * wave(u);
+      ctx.drawImage(src, x, 0, step, Hp, x, pad + dy, step, Hp);
+      // light on the folds facing up, shade on the ones turning away
+      const slope = (wave(Math.min(1, u + .01)) - wave(u)) * 100;
+      // soft and warm, like watercolor shading rather than a 3D render
+      const a = Math.min(.08, Math.abs(slope) * .02);
+      if (a > .004) {
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.fillStyle = slope < 0 ? `rgba(255,250,240,${a})` : `rgba(110,85,60,${a * .8})`;
+        ctx.fillRect(x, 0, step, canvas.height);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+  }
+
+  let last = 0;
+  function loop(time) {
+    raf = 0;
+    if (!tag.classList.contains("is-flowing") || !shown() || document.hidden) return;
+    // 30 frames a second is plenty for slow cloth, and half the work
+    if (still.matches || time - last >= 32) { last = time; draw(still.matches ? 900 : time); }
+    if (!still.matches && window.scrollY < innerHeight * 2.5) raf = requestAnimationFrame(loop);
+  }
+  const kick = () => { if (!raf && ready) raf = requestAnimationFrame(loop); };
+  let key = "";
+  async function rebuild() {
+    if (!shown()) return;
+    // only redraw the cloth when something it shows actually changed
+    const k = [card.offsetWidth, card.offsetHeight, window.devicePixelRatio].join("|");
+    if (k === key && tag.classList.contains("is-flowing")) { kick(); return; }
+    if (await build()) { key = k; ready = true; kick(); }
+  }
+
+  tag.addEventListener("pointerenter", () => { flutterTo = 1; });
+  tag.addEventListener("pointerleave", () => { flutterTo = 0; });
+  tag.addEventListener("focus", () => { flutterTo = 1; });
+  tag.addEventListener("blur", () => { flutterTo = 0; });
+  new MutationObserver(rebuild).observe(root, { attributes: true, attributeFilter: ["class"] });   // the intro ending
+  window.addEventListener("resize", rebuild);
+  window.addEventListener("scroll", kick, { passive: true });
+  document.addEventListener("visibilitychange", kick);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(rebuild);
+})();
+
+
+// ---------- Depth: the drawing's layers shift with the mouse ----------
+// Only with a real mouse (no phones/tablets) and never with reduced motion.
+// After the page has loaded, the drawing is fetched as separate layers
+// (assets/hero/depth-*); stacked they look exactly like the flat skyline, so
+// they fade in unnoticed. Then each layer slides against the mouse by its own
+// amount (px at the window's edge): far sky least, then the ribbon, the blimp,
+// the buildings (with their hover cut-outs and links), the water most. Each
+// is scaled up just enough to cover its shift, eased in so nothing jumps.
+(() => {
+  const stage = document.querySelector(".hero .stage");
+  const box = stage && stage.querySelector(".depth");
+  if (!box) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const root = document.documentElement;
+  const DIR = "assets/hero/depth-";
+  // [file, x px, y px, sunset layer?]
+  const LAYERS = [
+    ["sky-blue.jpg", 3, 1.5], ["sky-pink.jpg", 3, 1.5, true],
+    ["ribbon-blue.webp", 6, 3], ["ribbon-pink.webp", 6, 3, true],
+    ["city.webp", 10, 5], ["front.webp", 15, 7]
+  ];
+  const CITY = 10, BLIMP = [8, 4];
+  const riders = [stage.querySelector(".paint"), stage.querySelector(".hotspots")].filter(Boolean);
+  const blimp = stage.querySelector(".blimp");
+  let els = [], tx = 0, ty = 0, x = 0, y = 0, on = 0, raf = 0, ready = false;
+
+  function load() {
+    els = LAYERS.map(([file, dx, dy, pink]) => {
+      const im = new Image(); im.alt = ""; im.decoding = "async"; im.src = DIR + file;
+      if (pink) im.className = "depth--pink";
+      im._d = [dx, dy];
+      box.appendChild(im);
+      return im;
+    });
+    Promise.all(els.map((im) => im.decode().catch(() => { throw new Error("depth layer failed"); })))
+      .then(() => { ready = true; box.classList.add("is-ready"); })
+      .catch(() => { box.remove(); });
+  }
+  const start = () => ("requestIdleCallback" in window ? requestIdleCallback(load, { timeout: 2000 }) : setTimeout(load, 500));
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+
+  function place(el, dx, dy, w, h) {
+    // scale about the centre so the shift never uncovers an edge
+    const s = 1 + on * Math.max((dx * 2.2) / w, (dy * 2.2) / h);
+    el.style.transform = `translate(${(x * dx).toFixed(2)}px, ${(y * dy).toFixed(2)}px) scale(${s.toFixed(4)})`;
+  }
+  function step() {
+    raf = 0;
+    if (!ready || root.classList.contains("intro-on")) return;
+    x += (tx * on - x) * .07; y += (ty * on - y) * .07;
+    const w = stage.offsetWidth, h = stage.offsetHeight;
+    for (const el of els) place(el, el._d[0], el._d[1], w, h);
+    for (const el of riders) place(el, CITY, CITY / 2, w, h);
+    if (blimp) { blimp.style.setProperty("--dx", (x * BLIMP[0]).toFixed(2) + "px"); blimp.style.setProperty("--dy", (y * BLIMP[1]).toFixed(2) + "px"); }
+    if (on < 1) on = Math.min(1, on + .03);
+    if (on < 1 || Math.abs(tx - x) > .002 || Math.abs(ty - y) > .002) raf = requestAnimationFrame(step);
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || window.scrollY > innerHeight * 2.4) return;
+    tx = -(e.clientX / innerWidth - .5) * 2;          // -1..1, against the mouse
+    ty = -(e.clientY / innerHeight - .5) * 2;
+    if (!raf) raf = requestAnimationFrame(step);
+  }, { passive: true });
+  root.addEventListener("pointerleave", () => { tx = ty = 0; if (!raf) raf = requestAnimationFrame(step); });
 })();

@@ -1,8 +1,8 @@
 /* ===================== DevFest 2027 ===================== */
 :root {
   /* Colors sampled from the artwork */
-  --sky-day: #b6d2e8;      /* top edge of skyline-day-wide.jpg (middle) */
-  --sky-sunset: #a8989a;   /* top edge of skyline-sunset-wide.jpg (middle) */
+  --sky-day: #bee5ff;      /* top edge of skyline-home-blue.jpg */
+  --sky-sunset: #d1d6e4;   /* top edge of skyline-home.jpg (left) */
   --water-day: #60adaf;
   --water-sunset: #306265;
   --water-deep: #173638;
@@ -46,42 +46,41 @@ body {
 /* The art's top-edge colors, sampled left / middle / right, so the image's
    top edge blends straight into it. */
 .sky { position: absolute; inset: 0; display: none; }
-.sky--day    { background: linear-gradient(90deg, #adc9e2, var(--sky-day) 50%, #bed9ec); }
-.sky--sunset { background: linear-gradient(90deg, #a79fa6, var(--sky-sunset) 50%, #ac979a); opacity: var(--p); }
+.sky--day    { background: linear-gradient(90deg, var(--sky-day), #b8e3ff 25%, #c1e6ff 70%, var(--sky-day)); }
+.sky--sunset {
+  background: linear-gradient(90deg, var(--sky-sunset), #ccd3e3 25%, #dccfd5 70%, #ddcfd6);
+  opacity: var(--p);
+}
 
 /* ---------- Stage = the displayed 16:9 image ---------- */
-/* Hotspots, boat and blimp are positioned in % of the stage, so they stay
+/* Hotspots and blimp are positioned in % of the stage, so they stay
    locked to the drawing. The variables below are inherited by them too.
 
-   Landscape: the image COVERS the window, centered. Squarer windows lose some
-   of the outer left/right edges (the labeled buildings are at 22-74% of the
-   width, so they stay visible down to a 1:1 window). Ultrawide windows lose
-   sky and water, centered, but never more than:
-     --crop-top-max  from the top    (Tracks roof at 16.6%; antenna tip 5.7%)
-     --keep-bottom   kept at the bottom (building hotspots end at 91.1%)
+   Landscape: the image COVERS the window. Squarer windows lose some of the
+   left/right edges; the labeled buildings are at 43.6-96.2% of the width, so
+   the crop is weighted to the left (--focus-x: 0.95 of the hidden width comes
+   off the left) and they stay visible down to a 1:1 window. Ultrawide windows
+   lose sky and water, centered, but never more than:
+     --crop-top-max  from the top    (Schedule tower roof at 24%; spire tip 8%)
+     --keep-bottom   kept at the bottom (building hotspots end at 92%)
    If both can't fit, the top limit wins.
    Portrait: see the @container rule below. */
 .stage {
-  --crop-top-max: 0.163;
-  --keep-bottom: 0.915;
-  /* Blimp (see .blimp below). Width: 65% of the art, but at least 936px, and
-     never wider than the window. Its bottom stays above the drawn building
-     labels (the highest, FAQ, is 34% down; the blimp ends ~25% down). */
-  --blimp-w: 0.65;
+  --crop-top-max: 0.22;
+  --keep-bottom: 0.925;
+  --focus-x: 0.95;
+  /* Blimp (see .blimp below). Width: 56.7% of the art (its size in the
+     drawing), but at least 936px, and never wider than the window. Its bottom
+     stays above the drawn building labels (the highest, Schedule, is 27% down;
+     the blimp ends 25% down). */
+  --blimp-w: 0.567;
   --bw: min(max(var(--blimp-w) * var(--art-w), 936px), 96cqw);
-  /* 3% from the art's top, or just below the window's top when the sky is cropped */
-  --blimp-top: max(3%, -1 * var(--art-top) + 1.5cqh);
-  /* Boat (see .boat below). Visible water = the art's bottom 12% minus
-     whatever is cropped below the window. The hull is the lower third of the
-     boat image, so a boat up to 4.6x the water strip wide still floats with
-     the waterline at least halfway up the hull. --bdrift = side-to-side drift,
-     as a fraction of the boat's width. */
-  --water-vis: calc(0.12 * var(--art-h) - max(0px, var(--art-crop-bottom)));
-  --boat-w: clamp(140px, min(14cqw, 4.6 * var(--water-vis)), 300px);
-  --bdrift: 0.08;
+  /* 7.1% from the art's top (where it's drawn), or just below the window's
+     top when the sky is cropped */
+  --blimp-top: max(7.1%, -1 * var(--art-top) + 1.5cqh);
   --art-w: max(100cqw, 100cqh * 16 / 9);
   --art-h: calc(var(--art-w) * 9 / 16);
-  --art-left: calc((100cqw - var(--art-w)) / 2);
+  --art-left: calc((100cqw - var(--art-w)) * var(--focus-x));
   --art-overflow: calc(var(--art-h) - 100cqh);
   --art-top: calc(-1 * min(max(var(--art-overflow) / 2,
                                var(--art-overflow) - var(--art-h) * (1 - var(--keep-bottom))),
@@ -102,9 +101,6 @@ body {
 @container (width < 600px) {
   .stage {
     --bw: 96cqw;
-    /* boat: 28% of the screen; small drift so it clears the Schedule hotspot */
-    --boat-w: 28cqw;
-    --bdrift: 0.02;
   }
 }
 @container (aspect-ratio < 1) {
@@ -112,13 +108,17 @@ body {
     --art-w: 100cqw;
     --art-top: calc(100cqh - var(--art-h));
     /* the art is short here, so the blimp flies in the sky above it: its
-       bottom 5% down the art, above the antenna tip (5.7%). 5.4 = the blimp
+       bottom 5% down the art, above the spire tip (8%). 5.64 = the blimp
        image's width/height. */
-    --blimp-top: calc(5% - var(--bw) / 5.4);
+    --blimp-top: calc(5% - var(--bw) / 5.64);
   }
   .sky { display: block; }
-  /* No edge fade: the sky colors are the art's own top edge, so the join is
-     invisible; fading both stacked images would let day show through at sunset. */
+  /* The sky colors are the art's own top edge; a short fade at the top of the
+     drawing hides its paper grain and the ribbon where they meet. */
+  .skyline, .intro, .depth {
+    -webkit-mask-image: linear-gradient(transparent, #000 7%);
+    mask-image: linear-gradient(transparent, #000 7%);
+  }
 }
 .skyline {
   position: absolute;
@@ -129,7 +129,25 @@ body {
   user-select: none;
   -webkit-user-drag: none;
 }
+/* light blue at the top of the page, fading to the pink sunset as you scroll */
 .skyline--sunset { opacity: var(--p); }
+
+/* ---------- Depth (mouse parallax) ---------- */
+/* On computers with a mouse, script.js ("Depth") loads the drawing as
+   separate layers (assets/hero/depth-*: sky and ribbon in blue + pink,
+   the city with its labels, the water and bushes in front) after the page
+   has loaded. Stacked, they're identical to the flat skyline, so they fade
+   in unnoticed; then, as the mouse moves, each layer shifts against it by
+   a different amount (far sky least, water most) and is scaled up a hair
+   so no edge ever shows. The hover cut-outs and building links ride with
+   the city layer, so they stay on their buildings. */
+.depth { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.depth.is-ready { opacity: 1; }
+.depth img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
+.depth .depth--pink { opacity: var(--p); }      /* the sunset, as you scroll (like .skyline--sunset) */
+.hotspots { position: absolute; inset: 0; pointer-events: none; }
+.hotspots .hotspot { pointer-events: auto; }
+.paint, .hotspots { will-change: transform; }
 
 /* ---------- Clickable buildings ---------- */
 .hotspot {
@@ -140,151 +158,141 @@ body {
   font-size: 0;
   outline: none;
 }
-.hotspot::before {             /* soft glow on hover */
-  content: "";
-  position: absolute;
-  inset: -12%;
-  border-radius: 40%;
-  background: radial-gradient(closest-side, rgba(255, 233, 168, .55), transparent);
-  mix-blend-mode: screen;
-  opacity: 0;
-  transition: opacity .25s ease;
-}
-.hotspot::after {              /* little tag that pops up */
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  bottom: .5em;                /* inside the building, so it's never cropped */
-  transform: translate(-50%, 6px);
-  padding: .15em .7em;
-  font: 700 clamp(14px, 1.3vw, 20px)/1.4 var(--font-hand);
-  color: var(--ink);
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .2s ease, transform .2s ease;
-  pointer-events: none;
-}
-.hotspot:hover::before, .hotspot:focus-visible::before { opacity: 1; }
-.hotspot:hover::after,  .hotspot:focus-visible::after  { opacity: 1; transform: translate(-50%, 0); }
 
-/* Positions as % of the artwork (left, top, width, height).
-   Schedule overlaps About; it comes later in the HTML so it's on top. */
-.hotspot--about    { left: 22.7%; top: 48.3%; width: 9.4%;  height: 42.8%; }
-.hotspot--schedule { left: 28.3%; top: 75.2%; width: 10.5%; height: 15.9%; }
-.hotspot--tracks   { left: 43.3%; top: 16.6%; width: 6.0%;  height: 73.8%; }
-.hotspot--faq      { left: 67.9%; top: 34.2%; width: 5.5%;  height: 20.0%; }
-.hotspot--judges   { left: 66.2%; top: 54.2%; width: 6.6%;  height: 33.5%; }
-
-/* ---------- Sponsors boat (inside .stage) ---------- */
-/* --boat-w wide (set on .stage). Placed against the VISIBLE window, since the
-   art can be cropped:
-   - bottom: just above the window's bottom edge (or 1% up from the art's
-     bottom if that's visible). The hull is 59-92% down the image and the bob
-     (4% down) and rock stay inside the image's transparent bottom margin, so
-     nothing is ever cut off.
-   - left: 6% of the window (cqw), but pulled left if the hull's tip (91% of
-     the image width, plus drift) would reach the Schedule hotspot (28.3% of
-     the art); never so far left that the drift or the hover scale cuts it
-     off. (var(--art-left) converts window x to stage x.)
-   Three loops with unrelated durations so the motion never visibly repeats:
-   drift (side to side, on the link), bob (up/down) and rock (tilt) on the img.
-   They animate the separate translate/rotate properties, so the hover
-   `transform` still works on top of them. */
-.boat {
+/* ---------- Paint bloom (hovering / focusing a building) ---------- */
+/* Each labeled building is cut out of the drawing (.paint__b, in index.html).
+   Hovering or tabbing to its hotspot floods it with fresher, brighter paint
+   rising from the bottom (a growing radial mask, --r), the same watercolor
+   feel as the intro; leaving drains it back down. Without @property support
+   it simply switches on and off. */
+@property --r { syntax: "<percentage>"; inherits: false; initial-value: -15%; }
+.paint { position: absolute; inset: 0; pointer-events: none; }
+.paint__b {
   position: absolute;
-  width: var(--boat-w);
-  left: calc(max(var(--boat-w) * (var(--bdrift) + 0.03) + 2px,
-                 min(6cqw, var(--art-left) + 0.283 * var(--art-w)
-                           - var(--boat-w) * (0.91 + var(--bdrift)) - 2px))
-             - var(--art-left));
-  bottom: max(1%, var(--art-crop-bottom) + 2px);
-  z-index: 3;
-  animation: boat-drift 13.7s ease-in-out infinite;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .15));
-  pointer-events: none;        /* only the clipped img below catches the pointer */
-}
-.boat img {
-  width: 100%;
   display: block;
-  transform-origin: 50% 85%;
-  animation: boat-bob 3.3s ease-in-out infinite,
-             boat-rock 5.1s ease-in-out infinite;
-  transition: transform .25s ease;
-  /* Only the drawn boat (mast, sail, hull) is clickable/hoverable, not the
-     transparent corners of the image, so it never blocks a building hotspot
-     behind it (clicks still go to the link). Traced from boat-sponsors.png,
-     in % of the image. */
-  pointer-events: auto;
-  clip-path: polygon(44% 4%, 59% 4%, 65% 14%, 72% 19%, 82% 24%, 77% 31%, 68% 40%,
-                     60% 45%, 51% 50%, 51% 58%, 72% 63%, 91% 68%, 93% 84%, 79% 90%,
-                     71% 94%, 39% 94%, 32% 90%, 14% 85%, 9% 80%, 2% 69%, 9% 58%, 44% 58%);
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: saturate(1.7) brightness(1.1) contrast(1.05);
+  -webkit-mask-image: radial-gradient(160% 120% at 50% 100%, #000 var(--r), transparent calc(var(--r) + 18%));
+          mask-image: radial-gradient(160% 120% at 50% 100%, #000 var(--r), transparent calc(var(--r) + 18%));
+  transition: --r .8s cubic-bezier(.3, .7, .3, 1);
 }
-.boat:hover img, .boat:focus-visible img { transform: scale(1.08) rotate(-3deg); }
+.stage:has(.hotspot--tracks:is(:hover, :focus-visible))   .paint--tracks,
+.stage:has(.hotspot--about:is(:hover, :focus-visible))    .paint--about,
+.stage:has(.hotspot--schedule:is(:hover, :focus-visible)) .paint--schedule,
+.stage:has(.hotspot--sponsors:is(:hover, :focus-visible)) .paint--sponsors,
+.stage:has(.hotspot--speakers:is(:hover, :focus-visible)) .paint--speakers,
+.stage:has(.hotspot--faq:is(:hover, :focus-visible))      .paint--faq,
+.stage:has(.hotspot--judges:is(:hover, :focus-visible))   .paint--judges { --r: 150%; }
 
-@keyframes boat-drift {        /* +/- --bdrift of the boat's width */
-  0%, 100% { translate: 0 0; }
-  35%      { translate: calc(var(--bdrift) * 100%) 0; }
-  70%      { translate: calc(var(--bdrift) * -100%) 0; }
+/* Positions as % of the artwork (left, top, width, height), measured from
+   the light-blue labeled buildings in skyline-home.jpg. About sits in front of
+   the bottom of Tracks; it comes later in the HTML so it's on top. */
+.hotspot--tracks   { left: 43.7%; top: 52.9%; width: 8.3%;  height: 22.4%; }
+.hotspot--about    { left: 46.7%; top: 75.0%; width: 10.4%; height: 17.0%; }
+.hotspot--schedule { left: 64.3%; top: 24.0%; width: 4.4%;  height: 36.9%; }
+.hotspot--sponsors { left: 69.8%; top: 56.7%; width: 6.1%;  height: 30.4%; }
+.hotspot--speakers { left: 79.8%; top: 43.9%; width: 3.8%;  height: 35.4%; }
+.hotspot--faq      { left: 86.2%; top: 47.3%; width: 4.1%;  height: 11.6%; }
+.hotspot--judges   { left: 91.6%; top: 61.2%; width: 4.6%;  height: 26.9%; }
+
+/* ---------- Hero intro (first visit; script.js, "Hero intro") ---------- */
+/* While html.intro-on is set (by the little script in <head>), the finished
+   drawing, the sky fill, the countdown and the scroll hint are hidden and
+   .intro (paper) covers the art. script.js paints the drawing's own layers in
+   on top: pencil lines, then the sky, water, buildings and bushes as spreading
+   watercolor (canvas masks), the blimp flying in from the right with the
+   ribbon trailing behind it, then the labels inking in one by one. At the end
+   intro-on is removed (the finished drawing is identical underneath) and
+   .intro fades out. */
+html.intro-on .skyline,
+html.intro-on .depth,
+html.intro-on .paint,
+html.intro-on .scroll-hint { opacity: 0 !important; }
+html.intro-on .hero__sticky { background: #f3ecdd; }
+html.intro-on .sky { opacity: 0; transition: opacity 1.4s ease; }
+html.intro-on.intro-sky .sky--day { opacity: 1; }
+html.intro-on .blimp__text { opacity: 0; }
+html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right until it flies in (translate is used by its float) */
+.blimp__text { transition: opacity .6s ease; }
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #f3ecdd;          /* paper */
+  pointer-events: none;
+  transition: opacity .7s ease;
 }
-@keyframes boat-bob {          /* % of the boat's height */
-  0%, 100% { translate: 0 4%; }
-  50%      { translate: 0 -12%; }
+.intro.is-done { opacity: 0; }
+.intro > canvas, .intro > img.intro__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-@keyframes boat-rock {
-  0%, 100% { rotate: -4deg; }
-  50%      { rotate: 4deg; }
+.intro__label { position: absolute; display: block; opacity: 0; }
+.intro__label.is-in { animation: intro-ink .7s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes intro-ink {
+  0%   { opacity: 0; filter: blur(5px); transform: translateY(10%) scale(.88); }
+  55%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; filter: blur(0); transform: none; }
 }
+.intro__sparkles { opacity: 0; transition: opacity .8s ease; }
+.intro__sparkles.is-in { opacity: 1; }
 
 /* ---------- Blimp (inside .stage) ---------- */
-/* --bw wide (set on .stage). Flies from the center of the art (x 51%, just
-   right of the Tracks tower) to the window's left edge as you scroll. The start
-   is pulled left if the blimp would stick out past the window's right edge, so
-   it's never cut off. Landscape: in the art's sky, above the labeled buildings
-   (the Tracks label starts ~45% down, FAQ at 34%). Portrait: in the sky above
-   the art. cqw/cqh here = the window. */
+/* --bw wide (set on .stage). Starts at the window's right edge (blue sky) and
+   flies left as you scroll, while the sky fades to sunset, ending where it's
+   drawn in the art (x 5.55%). The end is moved into the window if the blimp
+   would stick out past either edge (squarer windows crop the art's left side),
+   so it's never cut off. Landscape: in the art's sky, above the labeled
+   buildings. Portrait: in the sky above the art. cqw/cqh here = the window. */
 .blimp {
   position: absolute;
   top: var(--blimp-top);
-  left: calc((1 - var(--p)) * min(51%, 100cqw - var(--art-left) - var(--bw) - 2cqw)
-             + var(--p) * (2cqw - var(--art-left)));
+  left: calc((1 - var(--p)) * (100cqw - var(--art-left) - var(--bw) - 2cqw)
+             + var(--p) * max(2cqw - var(--art-left),
+                              min(5.55%, 100cqw - var(--art-left) - var(--bw) - 2cqw)));
   width: var(--bw);
-  animation: float 5s ease-in-out infinite;
+  animation: float 4.6s ease-in-out infinite;
   z-index: 2;
   pointer-events: none;        /* decoration: never blocks a building link */
 }
 .blimp img { width: 100%; display: block; }
 /* The blimp is a size container, so cqw below = % of the blimp's width and the
-   text always fits the cream banner (left 33%, width 60%, top 30%, height 50%
-   of the image = 9.26cqw tall). */
+   text always fits the cream banner. The drawn banner waves and slopes down to
+   the right, so the text box (left 42%, width 50%, top 30%, height 46% of the
+   image = 8.1cqw tall) is tilted 5deg to run along it. */
 .blimp { container-type: inline-size; }
 .blimp__text {
   position: absolute;
-  left: 33%;
-  width: 60%;
+  left: 42%;
+  width: 50%;
   top: 30%;
-  height: 50%;
+  height: 46%;
+  rotate: 5deg;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-hand);
-  line-height: 1;
-  color: var(--ink);
+  /* Alice, in the teal of the drawn building labels, to match the drawing's
+     own lettering (DEVFEST, SCHEDULE...). Alice comes in one weight. */
+  font-family: "Alice", Georgia, serif;
+  line-height: 1.05;
+  color: #3990a8;
   white-space: nowrap;
 }
 /* Sizes scale with the blimp (cqw = % of its width). The text never shrinks
    below its minimum; instead the blimp is made big enough (see --bw): at
-   3.5cqw "89 days 04 hrs 12 min 45 sec" takes about 80% of the banner, and
-   the two-line form only shows when the blimp is 660px+ wide, where 3.5cqw is
-   already 23px+ (so the 24px minimum still fits). Numbers sit in fixed-width
+   3cqw "89 days 04 hrs 12 min 45 sec" takes about 80% of the banner, and
+   the two-line form only shows when the blimp is 660px+ wide, where 3cqw is
+   already 20px (so the 20px minimum still fits). Numbers sit in fixed-width
    slots (script.js .cd-num) so nothing jiggles as the seconds change. */
-.blimp__date  { font-size: clamp(18px, 3cqw, 40px); font-weight: 700; }
+.blimp__date  { font-size: clamp(16px, 2.6cqw, 36px); font-weight: 400; }
 .blimp__count {
-  font-size: clamp(24px, 3.5cqw, 58px);
-  font-weight: 700;
+  font-size: clamp(20px, 3cqw, 50px);
+  font-weight: 400;
   word-spacing: .12em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -297,12 +305,12 @@ body {
 }
 .cd-short { display: none; }
 /* Smaller blimp (< 660px, i.e. phones): one line, compact "89d 04h 12m 45s",
-   16px+ (at 6cqw it fills about 83% of the banner). */
+   14px+ (at 5cqw it fills about 75% of the banner). */
 @container (max-width: 659px) {
   .blimp__date { display: none; }
   .cd-long  { display: none; }
   .cd-short { display: inline; }
-  .blimp__count { font-size: clamp(16px, 6cqw, 30px); }
+  .blimp__count { font-size: clamp(14px, 5cqw, 26px); }
 }
 /* For screen readers only (the countdown's once-a-minute live region) */
 .sr-only {
@@ -316,9 +324,42 @@ body {
   white-space: nowrap;
   border: 0;
 }
-@keyframes float {
-  0%, 100% { translate: 0 0; }
-  50%      { translate: 0 -6px; }
+@keyframes float {             /* a bigger, livelier bob with a slight rock */
+  0%, 100% { translate: 0 0;      rotate: -.7deg; }
+  30%      { translate: 0 -9px;   rotate: .2deg; }
+  50%      { translate: 0 -14px;  rotate: .8deg; }
+  75%      { translate: 0 -5px;   rotate: 0deg; }
+}
+
+/* the blimp's share of the mouse depth (script.js, "Depth"); the intro's
+   fly-in sets an inline transform, which wins while it runs */
+.blimp { transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+
+/* ---------- Blimp movement: the banner flutters ---------- */
+/* The banner half of the drawing sits on its own layer and flaps on the tow
+   lines: skewY about where the lines meet it (38.5% across, halfway down)
+   leaves that edge in place, so the lines stay attached, while the tail
+   swings up and down. A different length from the bob (4.6s), so the two
+   never quite repeat together. */
+.blimp__body { clip-path: inset(0 61.5% 0 0); }
+.blimp__flag {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 38.5% 49%;
+  animation: flag-flutter 2.9s ease-in-out infinite;
+}
+.blimp .blimp__flag-img {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 38.4%);
+}
+@keyframes flag-flutter {
+  0%, 100% { transform: skewY(0deg); }
+  20%      { transform: skewY(2.4deg) scaleY(1.02); }
+  45%      { transform: skewY(-1.2deg) scaleY(.985); }
+  70%      { transform: skewY(1.6deg) scaleY(1.01); }
+  85%      { transform: skewY(-.5deg); }
 }
 
 .scroll-hint {
@@ -326,9 +367,11 @@ body {
   left: 50%;
   bottom: 2.5%;
   transform: translateX(-50%);
-  font: 700 22px var(--font-hand);
-  color: var(--cream);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  /* Alice, like the banner and the drawing's own lettering (one weight) */
+  font: 400 21px "Alice", Georgia, serif;
+  letter-spacing: .04em;
+  color: #fffaf0;
+  text-shadow: 0 1px 3px rgba(20, 70, 80, .45);
   opacity: calc(1 - var(--p) * 4);
   animation: nudge 1.6s ease-in-out infinite;
   z-index: 3;
@@ -336,9 +379,7 @@ body {
 @keyframes nudge { 50% { translate: 0 6px; } }
 
 /* ===================== CONTENT ===================== */
-/* Split in two:
-   top:    sunset water -> deep (meets the subway's top fade)
-   bottom: the FAQ under the Sponsors: sea -> deep */
+/* About, Tracks, Schedule: sunset water -> deep (meets the subway's top fade) */
 .content {
   position: relative;
   padding: 4rem 1.25rem 10rem;
@@ -346,10 +387,6 @@ body {
 .content--top {
   background: linear-gradient(var(--water-sunset), var(--water-deep) 45%);
   padding-bottom: 4rem;
-}
-.content--bottom {
-  background: linear-gradient(#4ca8b3, var(--water-deep) 14rem);
-  padding-bottom: 6rem;
 }
 .section {
   max-width: 960px;
@@ -364,6 +401,56 @@ body {
   text-shadow: 0 0 18px rgba(255, 233, 168, .35);
 }
 .section p { line-height: 1.65; font-size: 1.1rem; max-width: 65ch; }
+
+/* ---------- Interactive tracks illustration ---------- */
+.tracks-section {
+  width: 100vw;
+  aspect-ratio: 1;
+  margin: 4rem 0 0 calc(50% - 50vw);
+}
+.tracks-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #b6d2e8 url("assets/tracksv2.png") center / 100% 100% no-repeat;
+}
+.track-swash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(.94) rotate(-1deg);
+  transition: opacity .3s ease, transform .55s cubic-bezier(.2, .75, .25, 1);
+  pointer-events: none;
+}
+.track-swash.is-visible { opacity: 1; transform: scale(1) rotate(0); }
+.tracks-hotspot {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 12%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color .2s ease, box-shadow .2s ease;
+}
+.tracks-hotspot:hover { background: rgba(255, 255, 255, .16); box-shadow: 0 0 18px rgba(255, 255, 255, .55); }
+.tracks-hotspot:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tracks-hotspot--1 { left: 43%; top: 24.5%; width: 16%; height: 7.5%; }
+.tracks-hotspot--2 { left: 14%; top: 41.5%; width: 11%; height: 9%; }
+.tracks-hotspot--3 { left: 77%; top: 41.5%; width: 11%; height: 9%; }
+.tracks-hotspot--4 { left: 14%; top: 53.5%; width: 11%; height: 9%; }
+.tracks-hotspot--5 { left: 77%; top: 54.5%; width: 11%; height: 9%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .track-swash, .tracks-hotspot { transition: none; }
+  .track-swash { transform: none; }
+}
 
 .btn {
   display: inline-block;
@@ -424,13 +511,805 @@ body {
 }
 .time { font: 700 1.4rem var(--font-hand); color: var(--glow); margin-right: .5rem; }
 
-details {
-  border-bottom: 2px solid rgba(246, 231, 200, .25);
-  padding: 1rem 0;
-}
-summary { cursor: pointer; font: 700 1.5rem var(--font-hand); }
-details p { margin: .6rem 0 0; }
 
+
+/* ===================== ABOUT (under the water) ===================== */
+/* See the comment above #about in index.html for the big picture.
+   Layers (100dvh each, stacked with negative margins):
+     .about__stage    z0  your background drawing, pencil sparkles, small
+                          rising bubbles, the turtle (sticky: the water
+                          stays put while the scene scrolls over it)
+     .about__content  z2  Roaree's den, the bottle + scroll, stat bubbles
+                          (sticky inside .about__hold: holds still for a
+                          stretch, then scrolls on; nothing flies in)
+     .about__fore     z3  darkening, bottom fade into Tracks, pop effects,
+                          the paper grain (sticky; pointer-events: none)
+   The look matches the hero drawing: your pale blue background (the rest
+   of the colors were sampled from the hero), thin grey-teal pencil outlines (--pencil), soft fills,
+   and the hero's own paper grain over everything.
+   script.js sets on .about: --p (0-1 through the section) and --end (0-1,
+   the open water below the scene: darken + fade into Tracks), opens the
+   scroll once it's in view and writes the letter in. --par = parallax
+   strength (0 with reduced motion). */
+.about {
+  --about-top: #76b7ba;          /* bottom edge of the hero drawing (its water) */
+  --about-bottom: var(--water-sunset);   /* the top of Tracks (.content--top) */
+  --pencil: #638d9a;             /* the hero's outline color */
+  --about-ink: #3d8b9e;          /* the hero's lettering color */
+  --stat-ink: var(--about-ink);
+  --about-head: "Alice", Georgia, serif;           /* scroll headings */
+  /* one typeface for the whole public site: Alice, like the drawing's own
+     lettering (it has a single weight, so no faux bold: see font-synthesis) */
+  --about-body: "Alice", Georgia, serif;          /* paragraphs, links, stats */
+  font-synthesis-weight: none;
+  --p: 0;
+  --end: 0;
+  --par: 1;
+  position: relative;
+  height: 225vh;                 /* the scene (100vh), held still for 80vh of scrolling (.about__hold), then 45vh of open water where it darkens into Tracks */
+  overflow-x: clip;              /* clip, not hidden: keeps sticky working */
+  background: #c9e9fe;
+  color: var(--ink);
+  font-family: var(--about-body);
+}
+/* ---------- Dive: open water between the skyline and About ---------- */
+.dive {
+  position: relative;
+  height: 17vh;
+  overflow: clip;
+  background: #76b7ba url("assets/about-grain.webp") 0 0 / 18vw auto;   /* the hero's water + paper grain */
+}
+/* a few small bubbles drifting up through it */
+.dive span {
+  position: absolute;
+  left: var(--x);
+  bottom: -30px;
+  width: var(--s);
+  aspect-ratio: 1;
+  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  opacity: 0;
+  animation: dive-rise var(--t) linear var(--d) infinite;
+}
+@keyframes dive-rise {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  15%  { opacity: .65; }
+  50%  { transform: translate(10px, -9vh); }
+  85%  { opacity: .5; }
+  100% { transform: translate(-4px, -18vh); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dive span { animation: none; opacity: .45; bottom: 40%; } }
+
+/* soft edge over the last 70px of the hero art */
+.dive::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 70px;
+  background: linear-gradient(rgba(118, 183, 186, 0), var(--about-top));
+  pointer-events: none;
+}
+
+.about__stage, .about__fore, .about__content {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+.about__fore, .about__hold { margin-top: -100vh; margin-top: -100dvh; }
+/* the scene stays put for 80vh of scrolling, then scrolls on with the page
+   (the water behind and the fade in front keep going to the end) */
+.about__hold { position: relative; height: calc(100vh + 80vh); height: calc(100dvh + 80vh); }
+.about__stage { z-index: 0; overflow: hidden; }
+.about__content { z-index: 2; overflow: clip; }   /* the rock stays inside the section */
+.about__fore { z-index: 3; overflow: hidden; pointer-events: none; }
+
+/* ---------- Back: your background drawing ---------- */
+/* about-bg.webp: pale blue paper with the swirl (a thin white strip on its
+   left edge was trimmed off). Covers the window, drifting up a little as
+   you scroll. */
+.about__bg {
+  position: absolute;
+  inset: -8% 0;
+  background: #c9e9fe url("assets/about-bg.webp") center / cover no-repeat;
+  transform: translateY(calc(var(--p) * -6% * var(--par)));
+}
+/* light from the surface: soft white shafts, slanting down from the upper
+   right and fading out by halfway down, slowly drifting and shimmering */
+.about__rays {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 40%, transparent 80%);
+  mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 40%, transparent 80%);
+  transform: translateY(calc(var(--p) * -3% * var(--par)));
+}
+.about__rays span {
+  position: absolute;
+  top: -15%;
+  left: var(--x);
+  width: var(--w);
+  height: 130%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, 0));
+  transform-origin: 50% 0;
+  rotate: 17deg;
+  opacity: var(--o);
+  animation: ray-shimmer var(--t) ease-in-out var(--d, 0s) infinite alternate;
+}
+@keyframes ray-shimmer {
+  from { opacity: calc(var(--o) * .4); translate: -1.2vw 0; }
+  to   { opacity: var(--o); translate: 1.2vw 0; }
+}
+/* the hero's little pencil sparkles, twinkling */
+.about__doodles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: rgba(250, 254, 255, .95);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transform: translateY(calc(var(--p) * -50px * var(--par)));
+}
+.about__doodles use { animation: doodle-twinkle var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes doodle-twinkle { from { opacity: .25; } to { opacity: 1; } }
+.about__fade { position: absolute; left: 0; right: 0; pointer-events: none; }
+/* meets the hero, then fades away as soon as you're inside */
+.about__fade--top {
+  top: 0;
+  height: 32vh;
+  background: linear-gradient(var(--about-top), rgba(118, 183, 186, 0));
+  opacity: calc(1 - var(--p) * 10);
+}
+
+/* small bubbles drifting up the whole time (script.js) */
+.about__rising { position: absolute; inset: 0; }
+.about-rise {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  left: calc(var(--x) * 1%);
+  bottom: -60px;
+  width: calc(var(--s) * 1px);
+  aspect-ratio: 1;
+  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  opacity: 0;
+  animation: about-rise var(--t) linear var(--d) infinite;
+}
+@keyframes about-rise {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  8%   { opacity: .7; }
+  25%  { transform: translate(var(--w), -27vh); }
+  50%  { transform: translate(calc(var(--w) * -1), -55vh); }
+  75%  { transform: translate(var(--w), -82vh); }
+  90%  { opacity: .6; }
+  100% { transform: translate(0, -112vh); opacity: 0; }
+}
+
+/* ---------- The turtle (in the water, behind the card) ---------- */
+/* A little way off in the open water along the bottom, under the letter and
+   the stat bubbles (so it never swims through them): it cruises slowly in
+   from behind Roaree's rock, out under the letter and off the right edge,
+   turns round out of sight and comes back a little smaller and fainter, as
+   if farther away. Three layers so the motions don't fight:
+     .turtle        slides across, steady (64s: over, a pause, back, a pause)
+     .turtle__lane  a gentle rise and fall; turns around off-screen
+     .turtle__body  bobs and tilts; each part paddles around its joint (--o)
+   Click it: a happy spin, faster paddling, a few bubbles (script.js). */
+.turtle {
+  position: absolute;
+  left: 0;
+  bottom: 3vh;
+  width: clamp(110px, 12vw, 200px);
+  aspect-ratio: 1250 / 793;
+  cursor: pointer;
+  animation: turtle-across 64s linear -14s infinite;
+}
+@keyframes turtle-across {
+  0%, 100% { translate: calc(-100% - 4vw) 0; }
+  44%, 50% { translate: calc(100vw + 4vw) 0; }
+  94%      { translate: calc(-100% - 4vw) 0; }
+}
+.turtle__lane {
+  position: absolute;
+  inset: 0;
+  opacity: .92;
+  animation: turtle-lane 64s ease-in-out -14s infinite;
+}
+@keyframes turtle-lane {
+  0%, 100% { translate: 0 0; scale: 1; opacity: .92; }
+  11%      { translate: 0 -1.6vh; }
+  22%      { translate: 0 .4vh; }
+  33%      { translate: 0 -1.2vh; }
+  44%, 46% { translate: 0 0; scale: 1; opacity: .92; }
+  50%      { translate: 0 .6vh; scale: -.82 .82; opacity: .78; }  /* turned around, off-screen */
+  61%      { translate: 0 -.8vh; }
+  72%      { translate: 0 1vh; }
+  83%      { translate: 0 -.6vh; }
+  94%, 96% { translate: 0 .6vh; scale: -.82 .82; opacity: .78; }
+}
+.turtle__body {
+  position: absolute;
+  inset: 0;
+  animation: turtle-bob 4.2s ease-in-out infinite;
+  filter: saturate(.6) brightness(1.1);   /* softened to the pastel water */
+}
+@keyframes turtle-bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+.turtle__part {
+  position: absolute;
+  display: block;
+  height: auto;
+  pointer-events: none;
+  transform-origin: var(--o, 50% 50%);
+}
+.turtle__fin--front     { animation: fin-front 2.4s ease-in-out infinite alternate; }
+.turtle__fin--front-far { animation: fin-front-far 2.4s ease-in-out -1.2s infinite alternate; }
+.turtle__fin--back      { animation: fin-back 2.4s ease-in-out -.6s infinite alternate; }
+.turtle__fin--back-far  { animation: fin-back 2.4s ease-in-out -1.8s infinite alternate; }
+.turtle__head           { animation: turtle-head 4.2s ease-in-out infinite alternate; }
+@keyframes fin-front     { from { rotate: -16deg; } to { rotate: 12deg; } }
+@keyframes fin-front-far { from { rotate: -10deg; } to { rotate: 14deg; } }
+@keyframes fin-back      { from { rotate: -9deg; }  to { rotate: 8deg; } }
+@keyframes turtle-head   { from { rotate: -3deg; }  to { rotate: 4deg; } }
+/* clicked: a loop-the-loop with fast paddling */
+.turtle.is-happy .turtle__body { animation: turtle-spin 1s ease-in-out; }
+.turtle.is-happy .turtle__fin { animation-duration: .4s; }
+@keyframes turtle-spin {
+  0%   { transform: rotate(0) scale(1); }
+  50%  { transform: rotate(-180deg) scale(1.12); }
+  100% { transform: rotate(-360deg) scale(1); }
+}
+
+/* ---------- Front: darken, fade ---------- */
+
+/* ---------- Popping (rising bubbles) ---------- */
+/* filter/scale, not opacity/transform: those are busy with the drifting. */
+.is-popped {
+  filter: opacity(0) !important;
+  scale: 1.45;
+  pointer-events: none !important;
+  transition: filter .14s ease-out, scale .14s ease-out;
+}
+.is-back { transition: filter .6s ease, scale .6s cubic-bezier(.3, 1.6, .5, 1); }
+/* the droplets and rings of a pop, and bubbles you blow by clicking the
+   water (script.js adds and removes them) */
+.about__fx { position: absolute; inset: 0; pointer-events: none; }
+.fx-ring, .fx-drop, .fx-bubble { position: absolute; left: 0; top: 0; pointer-events: none; }
+.fx-ring { border: 1.5px solid rgba(99, 141, 154, .6); border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+.fx-drop { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(99, 141, 154, .45); }
+.fx-bubble { aspect-ratio: 1; background: url("assets/about-bubble.webp") center / contain no-repeat; }
+/* the hero's paper grain over the whole scene: a tile lifted from the hero
+   drawing, shown at the same scale as the hero (it spans 2000px of art
+   across the window, so 360px of it is 18vw) */
+.about__grain {
+  position: absolute;
+  inset: 0;
+  background: url("assets/about-grain.webp") 0 0 / 18vw auto;
+}
+/* the water gets deeper toward the end, to meet Tracks */
+.about__darken {
+  position: absolute;
+  inset: 0;
+  background: var(--about-bottom);
+  opacity: calc(var(--end) * .55);
+}
+/* at the very end the bottom matches .content--top, so Tracks continues it */
+.about__fade--bottom {
+  bottom: 0;
+  height: 55vh;
+  background: linear-gradient(transparent, var(--about-bottom) 85%);
+  opacity: var(--end);
+}
+
+/* ---------- Layout: a free-floating scene (no grid) ---------- */
+/* Wide, everything is placed in the scene (% of the window) and drifts:
+   Roaree on the left with the stat bubbles he blows around him, the message
+   in a bottle on the right. The empty water lets clicks through to the
+   bubbles behind (and to "blow" new ones). */
+.about__content { pointer-events: none; }
+.about__card, .stat, .about__roaree { pointer-events: auto; }
+
+/* ---------- Message in a bottle ---------- */
+/* The bottle is your bottle's shape and bow, repainted as glass (four
+   layers on the same 239 x 640 canvas, back to front: the far wall of the
+   glass, the rolled letter with its bow, the cork, the near wall), lying
+   tilted (--tilt) at the scroll's top-right corner with its mouth toward
+   the scroll. The open scroll is drawn in CSS. One scroll holds both
+   messages. Opening (.is-open on the bottle and the scroll, script.js): the
+   cork pops out, the rolled letter slides up and fades inside the glass,
+   the scroll slides out of the mouth, unrolls (--u 0 -> 1: the paper is
+   uncovered top to bottom while the bottom roll moves down) and then sways
+   in the current. Closing (back up at the top): it rolls up and slips back
+   in, and the note comes back. The bottle is sized in em like the rest of
+   the card, so script.js can shrink the whole card a little if the open
+   scroll wouldn't fit the window. */
+@property --u { syntax: "<number>"; inherits: true; initial-value: 0; }
+.about__card {
+  position: absolute;
+  left: 49%;
+  top: 12%;
+  width: min(45vw, 660px);
+  isolation: isolate;
+  font-size: clamp(14px, min(1.2vw, 2.1vh), 18px);
+  will-change: transform;
+}
+.about__defs { position: absolute; }
+.bottle {
+  --tilt: -72deg;                /* neck up and to the left, toward the scroll */
+  position: absolute;
+  z-index: 3;
+  right: -3.3em;
+  top: -4.4em;
+  width: 13.5em;
+  aspect-ratio: 1.6;             /* the tilted bottle's footprint */
+  cursor: pointer;
+  filter: drop-shadow(0 6px 10px rgba(60, 110, 125, .2));
+  transition: filter .4s ease;
+  animation: bottle-bob 5.2s ease-in-out infinite;
+}
+.bottle:hover { filter: drop-shadow(0 6px 10px rgba(60, 110, 125, .2)) drop-shadow(0 0 14px rgba(255, 255, 255, .8)); }
+@keyframes bottle-bob {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50%      { translate: 0 -10px; rotate: 3deg; }
+}
+.bottle__art {                    /* the upright drawing, turned by --tilt */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 35%;
+  aspect-ratio: 239 / 640;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+}
+.bottle__art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* the cork sits in the neck, sticking out past the lip (its own box, in %
+   of the drawing). Opening, it pops out of the mouth ("up" in the upright
+   drawing), tumbles and fades; it's back once the scroll is back in. */
+.bottle__art .bottle__cork {
+  inset: auto;
+  left: 37.36%;
+  top: -4.69%;
+  width: 25.1%;
+  height: 12.5%;
+  transition: transform .5s ease-in-out 1.2s, opacity .4s ease 1.2s;
+}
+.bottle.is-open .bottle__cork {
+  transform: translate(-30%, -170%) rotate(-40deg);
+  opacity: 0;
+  transition: transform .55s cubic-bezier(.2, .9, .3, 1), opacity .35s ease .25s;
+}
+/* the rolled note: slides up toward the neck and fades as the scroll comes
+   out; comes back once the scroll is back in */
+.bottle__note { transition: transform .5s ease-in-out 1.1s, opacity .4s ease 1.1s; }
+.bottle.is-open .bottle__note {
+  transform: translateY(-16%);
+  opacity: 0;
+  transition: transform .45s ease-in, opacity .35s ease .1s;
+}
+
+/* the scroll */
+.scroll {
+  --u: 0;
+  position: relative;
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(calc(50% - 9.2em), -2.05em) scale(.14) rotate(-18deg);   /* tucked into the mouth */
+  transform-origin: 50% 0;
+  rotate: -1.2deg;
+  pointer-events: none;
+  /* closing: roll up, then slip back into the bottle */
+  transition: --u .6s ease-in-out, transform .5s ease-in .55s, opacity .3s ease .9s, visibility 0s 1.2s;
+}
+.scroll.is-open {
+  --u: 1;
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  /* opening: slide out of the mouth, then unroll slowly */
+  transition: opacity .25s ease .3s, visibility 0s .3s, transform .7s cubic-bezier(.3, 1.2, .5, 1) .3s, --u 1.1s cubic-bezier(.45, .05, .3, 1) .95s;
+  animation: scroll-sway 7s ease-in-out infinite;
+}
+@keyframes scroll-sway {
+  0%, 100% { rotate: -1.4deg; translate: 0 0; }
+  50%      { rotate: .6deg;   translate: 0 6px; }
+}
+.scroll__paper {
+  position: relative;
+  isolation: isolate;
+  padding: 2.2em 2.5em 2.1em;
+  color: var(--ink);
+  clip-path: inset(-6% -6% calc((1 - var(--u)) * 100%) -6%);
+}
+.scroll__paper::before {          /* the letter: soft white paper, a warm
+                                     watercolor rim, a thin pencil edge,
+                                     shaded where it bends into its curls */
+  content: "";
+  position: absolute;
+  inset: 0 .4em;
+  z-index: -1;
+  background:
+    url("assets/about-paper-wear.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(rgba(150, 125, 90, .16), transparent 2.4em),
+    linear-gradient(transparent calc(100% - 2em), rgba(150, 125, 90, .12)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .56 0 0 0 0 .5 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 95% at 50% 40%, #fffdf8, #fbf4e8 58%, #f0e2cc);
+  border: 1.6px solid #b9aa96;     /* the paper line from your rolled note */
+  box-shadow: inset 0 0 26px rgba(214, 186, 148, .42);
+  filter: url(#about-rough) drop-shadow(0 10px 16px rgba(60, 110, 125, .18));
+}
+.scroll__content { position: relative; }
+/* The curls: the paper's own top and bottom edges, still curled from being
+   rolled up in the bottle. Exactly as wide as the sheet, shaded like a tube
+   (light from above) and casting a soft shadow. Seen from slightly left,
+   so only the left end shows the spiral; the right end is just the edge.
+   The bottom one is the part still rolled up: thicker while there's more
+   paper in it, thinning as the letter unrolls (--u). */
+.scroll__roll {
+  --h: 1.1em;
+  position: absolute;
+  z-index: 1;
+  left: .4em;
+  right: .4em;
+  height: var(--h);
+  border-radius: .35em / 50%;
+  background: linear-gradient(#e0d2bb, #f4ebdc 16%, #fdf9f1 34%, #f6eee0 56%, #ddcdb4 84%, #cdbb9f);
+  border: 1.4px solid #bfb3a4;
+  box-shadow: 0 .5em .7em -.45em rgba(110, 88, 58, .32);
+  filter: url(#about-rough-soft);
+  translate: 0 -50%;
+}
+.scroll__roll::before {           /* the spiral, at the left end only */
+  content: "";
+  position: absolute;
+  left: -1.4px;
+  top: -1.4px;
+  bottom: -1.4px;
+  width: calc(var(--h) * .42);
+  border-radius: 50%;
+  border: 1.2px solid #b9ad9d;
+  background: radial-gradient(closest-side, #e7dccb 0 20%, #b9ad9d 24% 30%, #fbf6ee 34% 52%, #c7bba9 56% 62%, #fdf9f2 66% 82%, #d9cdb9 86%);
+}
+.scroll__roll--top { top: 0; }
+.scroll__roll--bottom {
+  --h: calc(1.2em + (1 - var(--u)) * 1.3em);
+  top: calc(var(--u) * 100%);
+  box-shadow: 0 .55em .8em -.4em rgba(60, 110, 125, .3);
+}
+.scroll__title {
+  margin: 0 0 .45em;
+  font: 400 2.3em/1.05 var(--about-head);   /* Alice comes in one weight */
+  color: var(--about-ink);
+}
+.scroll p { margin: 0; font-size: 1.05em; line-height: 1.55; font-weight: 500; color: #4a666e; }
+/* a little room before the second message */
+.scroll p + .scroll__title { margin-top: 1.15em; }
+/* the buttons and the FAQ link under the messages */
+.scroll__actions { margin-top: 1.1em; }
+/* a soft pencil line between the letter and its links */
+.scroll__actions::before {
+  content: "";
+  display: block;
+  height: .5em;
+  margin-bottom: 1em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5.2C48 3.1 96 6.4 150 4.6S262 2.8 318 5.1 380 4 398 3.6' fill='none' stroke='%23b9aa96' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 100% 100% no-repeat;
+  opacity: .85;
+}
+/* the links: little watercolor washes with a pencil edge, each set down at
+   a slightly different angle, like the bubbles and rocks. The wash and its
+   edge are on ::before (roughened by the same filter as the paper's curls)
+   so the words stay crisp. */
+.scroll__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .6em .5em; }
+.letter-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: .42em;
+  padding: .48em 1.05em .52em .85em;
+  font: 700 .95em/1.1 var(--about-body);
+  letter-spacing: .01em;
+  color: #2f6f7e;
+  text-decoration: none;
+  white-space: nowrap;
+  rotate: var(--r, 0deg);
+  transition: translate .3s cubic-bezier(.3, 1.5, .5, 1), rotate .3s ease, color .2s;
+}
+.letter-btn:nth-child(1) { --r: -.7deg; }
+.letter-btn:nth-child(2) { --r: .5deg; }
+.letter-btn:nth-child(3) { --r: -.35deg; }
+.letter-btn::before {             /* the wash: lighter where the water pooled
+                                     less, darker at its edge, a thin pencil line */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 1.3em 1.1em 1.25em 1em / 1.1em 1.25em 1em 1.2em;
+  background:
+    radial-gradient(75% 95% at 26% 22%, rgba(255, 255, 255, .62), transparent 62%),
+    radial-gradient(70% 120% at 88% 100%, rgba(61, 139, 158, .2), transparent 70%),
+    linear-gradient(165deg, #d3efee, #b3dfe1);
+  border: 1.3px solid rgba(61, 120, 132, .5);
+  box-shadow: inset 0 0 .65em rgba(61, 139, 158, .26), 0 .2em .4em -.12em rgba(60, 110, 125, .24);
+  filter: url(#about-rough-soft);
+  transition: box-shadow .3s, opacity .3s;
+}
+/* Apply now, once it has a link: Roaree's peach */
+.letter-btn--main { color: #98583a; }
+.letter-btn--main::before {
+  background:
+    radial-gradient(75% 95% at 26% 22%, rgba(255, 255, 255, .6), transparent 62%),
+    radial-gradient(70% 120% at 88% 100%, rgba(214, 130, 92, .2), transparent 70%),
+    linear-gradient(165deg, #fde6d3, #f5c9aa);
+  border-color: rgba(168, 108, 76, .5);
+  box-shadow: inset 0 0 .65em rgba(214, 140, 100, .3), 0 .2em .4em -.12em rgba(150, 100, 70, .22);
+}
+.letter-btn__icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.letter-btn[href]:hover { translate: 0 -2px; rotate: 0deg; }
+.letter-btn[href]:hover::before { box-shadow: inset 0 0 .9em rgba(61, 139, 158, .38), 0 .4em .55em -.15em rgba(60, 110, 125, .3); }
+.letter-btn--main[href]:hover::before { box-shadow: inset 0 0 .9em rgba(214, 140, 100, .42), 0 .4em .55em -.15em rgba(150, 100, 70, .3); }
+.letter-btn:focus-visible { outline: 2px dashed var(--about-ink); outline-offset: 3px; }
+/* no link yet (none right now): just the pencil outline, dashed, like
+   it's still being drawn */
+.letter-btn:not([href]) { color: rgba(74, 102, 110, .6); cursor: default; }
+.letter-btn:not([href])::before {
+  background: rgba(255, 252, 244, .4);
+  border: 1.3px dashed rgba(140, 120, 95, .55);
+  box-shadow: none;
+}
+.scroll__buttons .scroll__link { margin-left: .45em; }
+/* phones: Apply now across the top, Devpost and Discord side by side,
+   then the FAQ link across the bottom */
+@media (max-width: 759px) {
+  .scroll__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
+  .letter-btn { justify-content: center; }
+  .letter-btn--main, .scroll__buttons .scroll__link { grid-column: 1 / -1; }
+  .scroll__buttons .scroll__link { margin: .3em 0 0; justify-self: center; }
+}
+.scroll__link {
+  font: 700 1.05em var(--about-body);
+  color: var(--about-ink);
+  text-decoration: underline 1.5px rgba(61, 139, 158, .45);
+  text-underline-offset: 4px;
+}
+.scroll__link:hover { text-decoration-color: var(--about-ink); }
+/* "FAQ coming soon. Questions? Contact devfest@adicu.com", its own line under Apply now */
+.scroll__note {
+  flex-basis: 100%;
+  margin: .35em 0 0;
+  font: 600 .95em/1.4 var(--about-body);
+  color: var(--about-ink);
+}
+.scroll__buttons .scroll__note .scroll__link { margin: 0; font-size: 1em; }
+@media (max-width: 759px) { .scroll__note { grid-column: 1 / -1; text-align: center; } }
+
+/* split text: script.js wraps letters / words in these */
+.split-unit { display: inline-block; will-change: transform, opacity; }
+
+/* ---------- Roaree's floating rock, on the left ---------- */
+/* One SVG (600 x 1000 units, scaled to the screen height, near the left
+   edge): your floating rock (about-rock.webp) with Roaree lying on its
+   mossy top, and the little rocks around it (about-pebbles.webp). The art
+   inside is in your drawing's pixels, so px in the animations below are
+   those pixels (about .74 of a unit). The rock and Roaree bob together
+   (.den__float); each little rock drifts on its own (.den__pebble); Roaree
+   breathes. They all stay put on the page. Click him: he wiggles and blows
+   bubbles. */
+.about__den {
+  position: absolute;
+  left: 2vw;
+  top: 0;
+  width: 40vw;
+  height: 100%;
+  pointer-events: none;
+}
+.about__den-art { display: block; width: 100%; height: 100%; overflow: visible; }
+/* the rock floats: a slow bob and a little sway (Roaree rides along) */
+.den__float {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: den-float 7s ease-in-out infinite;
+}
+@keyframes den-float {
+  0%, 100% { translate: 0 0; rotate: -.6deg; }
+  50%      { translate: 0 -16px; rotate: .8deg; }
+}
+/* the little rocks bob on their own, each at its own pace (--t, --dl,
+   --a, --ax set on each one in index.html) */
+.den__pebble { animation: pebble-bob var(--t, 6s) ease-in-out var(--dl, 0s) infinite; }
+@keyframes pebble-bob { 50% { translate: var(--ax, 0px) var(--a, -14px); } }
+/* the water haze over the rock's lower part, and the shadow Roaree casts
+   on the moss */
+.den__shadow, .den__haze { pointer-events: none; }
+/* Roaree lies on his rock and breathes (a slow swell); clicked, he
+   wiggles happily */
+.about__roaree {
+  pointer-events: auto;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: 40% 100%;
+  animation: roaree-breathe 4.2s ease-in-out infinite;
+}
+.about__roaree.is-waving {
+  animation: roaree-breathe 4.2s ease-in-out infinite, roaree-wave 1.1s ease-in-out 2;
+}
+@keyframes roaree-breathe { 50% { scale: 1.012 1.035; translate: 0 -3px; } }
+@keyframes roaree-wave {
+  25% { rotate: -5deg; }
+  50% { rotate: 4deg; }
+  75% { rotate: -2deg; }
+}
+
+/* ---------- Stat bubbles: blown by Roaree, drifting around him ---------- */
+/* Each settles at its own spot (--x / --y, % of the scene) and size (--k);
+   script.js carries it there from Roaree's mouth along a curvy path. */
+.about__stats {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.stat {
+  --size: calc(clamp(100px, min(11vw, 18vh), 165px) * var(--k, 1));
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  translate: -50% -50%;
+  will-change: transform, opacity;
+}
+.stat:nth-child(1) { --bob: 5.2s; --bd: -1s; }
+.stat:nth-child(2) { --bob: 4.4s; --bd: -3s; }
+.stat:nth-child(3) { --bob: 5.8s; --bd: -2s; }
+.stat:nth-child(4) { --bob: 4.8s; --bd: -.5s; }
+.stat:nth-child(5) { --bob: 5.4s; --bd: -4s; }
+.stat__bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  aspect-ratio: 1;
+  padding: 1.3rem;
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  color: var(--stat-ink);
+  cursor: pointer;
+  animation: stat-bob var(--bob) ease-in-out var(--bd, 0s) infinite;
+  /* script.js nudges it away from the cursor */
+  translate: var(--nx, 0px) var(--ny, 0px);
+  transition: translate .5s cubic-bezier(.25, 1.4, .5, 1);
+}
+@keyframes stat-bob {
+  0%, 100% { transform: translate(0, 0); }
+  33%      { transform: translate(5px, -9px); }
+  66%      { transform: translate(-4px, -14px); }
+}
+/* the bubble itself, on its own layer so it can pop while the text stays */
+.stat__bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  transition: scale .35s cubic-bezier(.3, 1.8, .5, 1), opacity .15s;
+}
+.stat__bubble:hover::before { scale: 1.07 .95; }
+/* popped: the bubble bursts, the words hang in the water... */
+.stat__bubble.is-burst::before { scale: 1.35; opacity: 0; transition: scale .14s ease-out, opacity .14s ease-out; }
+.stat__bubble.is-burst > span { animation: stat-hang 1.1s ease-in-out; }
+@keyframes stat-hang { 30% { translate: 0 6px; } }
+/* ...then it blows back up with a jelly bounce */
+.stat__bubble.is-reform::before { animation: stat-reform .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes stat-reform {
+  from { scale: .2; opacity: 0; }
+  60%  { scale: 1.12 .92; opacity: 1; }
+  to   { scale: 1; }
+}
+.stat__big { font: 700 clamp(1.4rem, min(2.6vw, 4vh), 2.3rem)/1.05 var(--about-body); font-variant-numeric: tabular-nums; }
+.stat__small { font: 600 clamp(.8rem, min(1.15vw, 1.8vh), 1.02rem)/1.2 var(--about-body); color: #5a8894; }
+
+/* the looping animations only run while the section is on screen */
+.about:not(.is-visible) :is(.about__doodles use, .about__rays span, .about-rise, .den__float, .den__pebble, .about__roaree, .stat__bubble, .turtle, .turtle__lane, .turtle__body, .turtle__part, .bottle, .scroll) {
+  animation-play-state: paused;
+}
+
+/* ---------- One column: phones, short windows, reduced motion ---------- */
+/* The water stays put (stage + fore are still sticky) and everything
+   scrolls over it: Roaree, his bubbles in a loose cluster, then the bottle
+   and the scroll (it unrolls and writes itself in once it's in view).
+   script.js reveals each bubble as it comes into view. */
+@media (max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (prefers-reduced-motion: reduce) {
+  .about { height: auto; }
+  .about__hold { height: auto; }
+  .about__content {
+    position: relative;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 36vh 1.25rem 46vh;
+  }
+  /* the rock, centred, capped so a short, wide window doesn't blow
+     Roaree up (the box shows just the rock; fitDen() in script.js). It
+     scrolls in with the page, so no rise / sink here. */
+  .about__den {
+    position: relative;
+    left: auto;
+    top: auto;
+    align-self: stretch;
+    width: auto;
+    max-width: 480px;
+    height: auto;
+    aspect-ratio: 600 / 560;
+    transform: none;
+    opacity: 1;
+  }
+  /* order: Roaree on his island, then the bubbles he blows, then the message */
+  .about__stats { order: 1; }
+  .about__card { order: 2; }
+  /* the bubbles: spread out at their own phone spots (--px / --py) */
+  .about__stats {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 460px;
+    height: min(120vw, 540px);
+    pointer-events: auto;
+  }
+  .stat {
+    left: calc(var(--px) * 1%);
+    top: calc(var(--py) * 1%);
+    --size: calc(clamp(96px, 30vw, 140px) * var(--k, 1));
+  }
+  .about__card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: min(100%, 560px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 15px;
+  }
+  .bottle {
+    position: relative;
+    right: auto;
+    top: auto;
+    margin-bottom: -2.4em;
+  }
+  .scroll, .scroll.is-open {
+    width: 100%;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    animation: none;
+  }
+  /* it unrolls by itself once it's well into view (script.js adds
+     .is-open), and rolls up again once it's back below the window */
+  .scroll { transition: --u .5s ease-in-out; }
+  .scroll.is-open { transition: --u 1.2s cubic-bezier(.45, .05, .3, 1) .15s; }
+  .scroll__paper { padding: 2em 1.6em 1.8em; }
+  .scroll__title { font-size: 2.1em; }
+}
 
 /* ===================== SPEAKERS & JUDGES (subway) ===================== */
 /* Full-width platform scene, right above the Sponsors. Back to front:
@@ -781,6 +1660,16 @@ details p { margin: .6rem 0 0; }
   background: var(--sea-top) url("assets/sea.jpg") top center / 100% auto repeat-y;
 }
 
+/* the sea's bottom edge fades to one flat color, which the FAQ below starts from */
+.sea::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6vw;
+  background: linear-gradient(rgba(86, 173, 184, 0), #56adb8);
+  pointer-events: none;
+}
+
 /* ---------- Fish: swim smoothly across, above the heading ---------- */
 /* .fish (wrapper) does the crossing: linear, steady, --t per crossing.
    The img inside does the rest, so nothing rotates around a far-away point:
@@ -1000,10 +1889,611 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
 .tier--silver .sponsor { width: clamp(75px, 8vw, 145px); }
 .tier--bronze .sponsor { width: clamp(55px, 5.5vw, 100px); }
 
+/* ===================== FAQ (the reef) ===================== */
+/* faq-reef.webp (2522 x 1359: the painting with its open water widened in
+   the middle and a soft vignette) sits at the bottom, full width; the open
+   water above it deepens from the Sponsors teal to the painting's top color. The questions float in the open water between the ruins and the
+   rocks. Art scale: the bars are drawn at 830 x 166 (blank bars) and
+   836 x 302 (answer panel); --k shrinks them to on-screen size. */
+.reef {
+  --reef-top: #3a80a4;          /* top edge of faq-reef.webp */
+  --sea-join: #56adb8;          /* where the Sponsors sea fades to (.sea::after) */
+  --art-h: 53.89vw;             /* the painting's height: aspect 1359 / 2522 */
+  position: relative;
+  /* at least a full screen, and always a band of open water above the painting */
+  min-height: max(100vh, calc(var(--art-h) + clamp(160px, 18vw, 340px)));
+  min-height: max(100svh, calc(var(--art-h) + clamp(160px, 18vw, 340px)));
+  /* a fixed top (not centered), so opening an answer only pushes the
+     questions below it down and the one you clicked stays put */
+  padding: 21vw 4vw 15vw;       /* sign + water above, the reef below */
+  overflow: hidden;
+  /* the painting at the bottom; above it the water deepens from the Sponsors
+     teal to the painting's own top color, ending right where the art starts */
+  background:
+    url("assets/faq-reef.webp") center bottom / 100% auto no-repeat,
+    linear-gradient(var(--sea-join),
+      color-mix(in srgb, var(--sea-join) 40%, var(--reef-top)) calc((100% - var(--art-h)) * .45),
+      color-mix(in srgb, var(--sea-join) 10%, var(--reef-top)) calc((100% - var(--art-h)) * .8),
+      var(--reef-top) calc(100% - var(--art-h)));   /* eased, so the join with the art doesn't show */
+}
+
+/* ---------- Twilight: light shafts + drifting specks ---------- */
+/* Warm dusk light slanting down from the surface (the hero's sunset), on top
+   of the painting with "screen" so it only brightens. Each shaft breathes
+   slowly. Behind the sign and the questions. */
+.reef__light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  /* fade in below the top edge, so there's no bright line where the sea meets the reef */
+  -webkit-mask-image: linear-gradient(transparent, #000 14vw);
+  mask-image: linear-gradient(transparent, #000 14vw);
+}
+.reef__light span {
+  position: absolute;
+  top: -10%;
+  width: var(--w, 12vw);
+  height: 95%;
+  left: var(--x, 30%);
+  background: linear-gradient(rgba(255, 228, 178, .30), rgba(255, 228, 178, .10) 45%, rgba(255, 228, 178, 0));
+  filter: blur(18px);
+  transform-origin: 50% 0;
+  rotate: 16deg;
+  animation: shaft 9s ease-in-out var(--d, 0s) infinite alternate;
+}
+.reef__light span:nth-child(1) { --x: 24%; --w: 9vw;  --d: 0s; }
+.reef__light span:nth-child(2) { --x: 42%; --w: 15vw; --d: -3s; }
+.reef__light span:nth-child(3) { --x: 63%; --w: 7vw;  --d: -6s; }
+.reef__light span:nth-child(4) { --x: 78%; --w: 11vw; --d: -1.5s; }
+@keyframes shaft {
+  from { opacity: .45; rotate: 14deg; }
+  to   { opacity: 1;   rotate: 18deg; }
+}
+
+.reef__motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mote {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  bottom: -10px;
+  width: var(--s);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 240, 205, .9);
+  box-shadow: 0 0 6px rgba(255, 236, 190, .8);
+  opacity: 0;
+  animation: mote-rise var(--t) linear var(--d) infinite, mote-sway calc(var(--t) / 4) ease-in-out var(--d) infinite alternate;
+}
+@keyframes mote-rise {
+  0%   { transform: translateY(0); opacity: 0; }
+  12%  { opacity: var(--o); }
+  85%  { opacity: var(--o); }
+  100% { transform: translateY(-75vw); opacity: 0; }
+}
+@keyframes mote-sway { from { translate: -1.2vw 0; } to { translate: 1.2vw 0; } }
+
+/* ---------- Bubbles rising from the reef into the sea above ---------- */
+/* The same trick as the big bubbles between the sea and the subway: each
+   bubble is drawn twice, with identical position, size and timing, once in
+   .reef-rise--reef (clipped at the reef's top edge) and once in
+   .reef-rise--sea (clipped at the sea's bottom edge). Both strips cover the
+   same stretch of page: --rr-in of reef plus --rr-up of sea, so together they
+   read as one bubble crossing over. They fade out as they rise into the sea.
+   Smaller than the sea's big bubbles, and behind the questions. script.js
+   adds them. */
+.reef-rise {
+  --rr-in: 34vw;                         /* starts this far down in the reef */
+  --rr-up: 38vw;                         /* fades out this far up in the sea */
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--rr-in) + var(--rr-up));
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+.reef-rise--reef { top: calc(-1 * var(--rr-up)); }
+.reef-rise--sea  { top: calc(100% - var(--rr-up)); z-index: 1; }   /* over the sea's bottom fade, under the sponsors (z 2) */
+.reef-rise .rise-bubble {
+  animation-name: reef-rise, rise-sway;
+}
+@keyframes reef-rise {
+  0%   { translate: 0 0;                                                   opacity: 0; }
+  10%  { opacity: .7; }
+  100% { translate: 0 calc(-1 * (var(--rr-in) + var(--rr-up)) - 100%);     opacity: .7; }
+}
+
+/* ---------- Far-off fish ---------- */
+/* Two small schools drift across slowly (52s / 64s a crossing), dim, soft
+   and see-through so they sit far back, in the open water above the
+   questions (never behind their text). Each fish in a
+   school is offset (--fx/--fy, vw) and has its own little wave. */
+.reef__fish {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.school {
+  position: absolute;
+  left: 0;
+  top: calc(var(--y) * 1%);
+  animation: var(--swim) var(--t) linear var(--d) infinite;
+  will-change: transform;
+}
+.school--ltr { --swim: school-ltr; }
+.school--rtl { --swim: school-rtl; }
+.school img {
+  position: absolute;
+  left: calc(var(--fx) * 1vw);
+  top: calc(var(--fy) * 1vw);
+  width: clamp(34px, 4.2vw, 70px);
+  opacity: .38;
+  filter: brightness(.55) saturate(.45) blur(.7px);
+  animation: school-wave 3.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--fx) * -.31s);
+}
+@keyframes school-ltr { from { transform: translateX(-20vw); } to { transform: translateX(118vw); } }
+@keyframes school-rtl { from { transform: translateX(118vw); } to { transform: translateX(-20vw); } }
+@keyframes school-wave { from { translate: 0 -.4vw; } to { translate: 0 .4vw; } }
+
+/* ---------- Glowing pearls ---------- */
+/* .reef__art is exactly where the painting is drawn (full width, --art-h tall,
+   at the bottom), so the pearls sit on the painted pearls (% of the art). */
+.reef__art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--art-h);
+  z-index: 1;
+  pointer-events: none;
+}
+/* Swaying seaweed: each piece comes from the Procreate file's seaweed layers
+   (assets/weed/, positions in % of the art) and leans side to side from where
+   it grows (skewX around --oy, so the base stays put and the tips move most;
+   the hanging vines swing from the top). */
+.weed {
+  position: absolute;
+  left: calc(var(--l) * 1%);
+  top: calc(var(--t) * 1%);
+  width: calc(var(--w) * 1%);
+  height: auto;
+  transform-origin: 50% calc(var(--oy) * 1%);
+  animation: weed-sway var(--sw) ease-in-out var(--sd) infinite alternate;
+  will-change: transform;
+}
+.weed-front {                   /* what's in front of the seaweed in the drawing: stays still */
+  position: absolute;
+  left: calc(var(--l) * 1%);
+  top: calc(var(--t) * 1%);
+  width: calc(var(--w) * 1%);
+  height: auto;
+}
+@keyframes weed-sway {
+  from { transform: skewX(calc(-1 * var(--amp))); }
+  to   { transform: skewX(var(--amp)); }
+}
+.pearl {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: clamp(26px, 2.6vw, 48px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: auto;                 /* point at it / tap it (script.js) */
+}
+.pearl::before {                        /* the glow */
+  content: "";
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 246, 200, .95), rgba(255, 232, 150, .45) 22%, rgba(255, 225, 140, 0) 62%);
+  animation: pearl-glow var(--pt) ease-in-out var(--pd) infinite alternate;
+}
+@keyframes pearl-glow {
+  from { opacity: .35; transform: scale(.8); }
+  to   { opacity: 1;   transform: scale(1.15); }
+}
+
+/* ---------- Hanging sign (top left, over the ruins) ---------- */
+.reef__sign-bubbles {           /* bubbles rising from the sign (script.js), behind it */
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* sign-faq.png: its ropes run up off the top edge of the section */
+.reef__sign {
+  position: absolute;
+  top: 0;
+  left: 8vw;
+  z-index: 1;
+  margin: 0;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .3));
+  transform-origin: 50% 0;
+  animation: sign-float 7s ease-in-out infinite;   /* hanging in a gentle current */
+  cursor: default;
+}
+@keyframes sign-float {
+  0%, 100% { rotate: -1.6deg; translate: 0 0; }
+  50%      { rotate: 1.4deg;  translate: 0 5px; }
+}
+.reef__sign img {
+  display: block;
+  transform-origin: 50% 0;              /* swings from its ropes (script.js) */
+  width: clamp(220px, 25vw, 440px);
+  height: auto;
+  /* the ropes fade up into the water, as if they hang from far above
+     (the shadow is on .reef__sign, so the mask doesn't clip it) */
+  -webkit-mask-image: linear-gradient(transparent, #000 22%);
+  mask-image: linear-gradient(transparent, #000 22%);
+}
+
+/* ---------- Questions ---------- */
+/* Layout, left to right: the bear (in .faq's left padding), the numbers
+   (in .faq__list's left padding), the bars. */
+.faq {
+  --bear: clamp(130px, 13vw, 230px);    /* bear width */
+  --dot: clamp(36px, 3vw, 48px);        /* number circle */
+  --gap: clamp(12px, 1.1vw, 18px);      /* number -> bar */
+  --k: .48;                             /* art scale (bar height = 166px x k) */
+  position: relative;
+  z-index: 1;
+  width: calc(var(--bear) + var(--dot) + var(--gap) + min(30vw, 520px));
+  margin: 0 auto;               /* centered in the open water (24-79% of the art)... */
+  left: -4vw;                   /* ...then nudged a little to the left */
+  padding-left: var(--bear);
+}
+.faq__list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.3vw, 20px);
+  margin: 0;
+  padding: 0 0 0 calc(var(--dot) + var(--gap));
+  list-style: none;
+  counter-reset: faq;
+}
+.faq__item {
+  counter-increment: faq;
+  display: grid;
+  grid-template-rows: auto 0fr;         /* answer folded away */
+  transition: grid-template-rows .45s ease;
+}
+.faq__item.is-open { grid-template-rows: auto 1fr; }
+.faq__item h3 { position: relative; z-index: 1; margin: 0; }   /* the bar sits over its answer's top */
+
+.faq__q {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  min-height: calc(166px * var(--k) - 8px);
+  padding: 12px calc(165px * var(--k)) 12px calc(85px * var(--k) - 4px);   /* text may run up to the +/- */
+  font: 700 clamp(1.35rem, 1.75vw, 1.75rem)/1.15 var(--font-hand);
+  color: var(--cream);
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(16, 36, 60, .85);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .8s ease .25s, text-shadow .8s ease .25s;              /* text follows the bar in */
+}
+/* the chalk bar: a 9-slice of the art, so the middle stretches to fit the
+   text and the round ends and the +/- button keep their shape */
+.faq__q::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border: solid transparent;
+  border-width: calc(76px * var(--k)) calc(195px * var(--k)) calc(76px * var(--k)) calc(85px * var(--k));
+  border-image: url("assets/faq-pill.webp") 76 195 76 85 fill / calc(76px * var(--k)) calc(195px * var(--k)) calc(76px * var(--k)) calc(85px * var(--k));
+  border-radius: 999px;
+  transition: opacity .9s ease, transform 1s cubic-bezier(.2, .8, .2, 1);   /* fades in when it first appears */
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);           /* the fill is see-through: frosted glass over the water */
+}
+.faq__q:hover::before { border-image-source: url("assets/faq-pill-hover.webp"); }
+.faq__q[aria-expanded="true"]::before { border-image-source: url("assets/faq-pill-open.webp"); }
+.faq__q:focus-visible { outline: 3px solid var(--glow); outline-offset: 5px; }
+
+/* the number circle, on the dashed path */
+.faq__q::after {
+  content: counter(faq);
+  position: absolute;
+  left: calc(-1 * (var(--dot) + var(--gap)));
+  top: calc((166px * var(--k) - 8px - var(--dot)) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  aspect-ratio: 1;
+  font: 800 calc(var(--dot) * .5)/1 var(--font-body);
+  color: #fff6e3;
+  text-shadow: 0 0 6px rgba(170, 215, 255, .7), 0 1px 1px rgba(16, 36, 60, .6);
+  /* the same glowing chalk circle as the bars' +/- button (faq-dot*.webp:
+     the circle fills 86% of the art, the rest is its glow) */
+  background: url("assets/faq-dot.webp") center / 116% no-repeat;
+  border: 0;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  filter: drop-shadow(0 0 7px rgba(150, 205, 255, .35));
+  transition: color .4s ease, filter .5s ease,
+              transform .6s cubic-bezier(.34, 1.56, .64, 1);   /* the pop when it first appears */
+}
+/* the open question's number gets the gold rim, like its bar */
+.faq__q[aria-expanded="true"]::after {
+  background-image: url("assets/faq-dot-open.webp");
+  text-shadow: 0 0 7px rgba(255, 230, 160, .8), 0 1px 1px rgba(16, 36, 60, .6);
+  filter: drop-shadow(0 0 8px rgba(255, 226, 150, .4));
+}
+/* lit by the bear's lantern */
+.faq__item.is-lit .faq__q::after {
+  color: var(--ink);
+  text-shadow: 0 0 4px rgba(255, 250, 230, .8);
+  background-image: url("assets/faq-dot-lit.webp");
+  filter: drop-shadow(0 0 10px rgba(255, 228, 150, .75));
+  animation: dot-glow 2.4s ease-in-out infinite alternate;   /* breathes with the lantern */
+}
+@keyframes dot-glow {
+  from { filter: drop-shadow(0 0 7px rgba(255, 228, 150, .55)); }
+  to   { filter: drop-shadow(0 0 14px rgba(255, 228, 150, .9)); }
+}
+
+/* ---------- Answers ---------- */
+/* The answer is joined to its question: the panel slides out from under the
+   bar (its top half tucked behind the bar, --tuck), and its art has no top
+   edge (faq-panel-joined.webp fades in at the top), so the bar and the panel
+   read as one piece. */
+.faq__item { --tuck: calc((166px * var(--k) - 8px) / 2); }
+.faq__a {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;                   /* hidden from screen readers too */
+  transition: visibility 0s .45s, margin-top .45s ease;
+}
+.faq__item.is-open .faq__a {
+  margin-top: calc(-1 * var(--tuck));
+  visibility: visible;
+  transition-delay: 0s;
+}
+.faq__panel {
+  margin: 0 calc(14px * var(--k) / .48) 4px;
+  padding: calc(var(--tuck) + 14px) 26px 22px;   /* text starts below the bar; the art fills the whole box */
+  border-image: url("assets/faq-panel-joined.webp") 80 fill / calc(80px * var(--k));
+  border-radius: 0 0 calc(80px * var(--k)) calc(80px * var(--k));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: #fff6e3;
+  text-shadow: 0 1px 2px rgba(16, 36, 60, .85);
+}
+.faq__panel p { margin: 0; font-size: clamp(1.05rem, 1.2vw, 1.2rem); line-height: 1.6; }
+.faq__panel p + p { margin-top: .6em; }
+
+/* ---------- The dashed path between the numbers (script.js) ---------- */
+.faq__path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.faq__line {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 6 7;
+  opacity: .85;
+}
+.faq__path-reveal {                     /* the mask that draws the line on (script.js) */
+  fill: none;
+  stroke: #fff;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+/* ---------- The anglerfish bear ---------- */
+/* Swims along the dashed line (script.js sets its transform): to the height
+   of your mouse, or the question you tabbed to / opened. The art is mirrored
+   so it faces the questions, lantern first. */
+.faq__bear {
+  position: absolute;
+  top: 0;
+  left: calc(var(--bear) * .177 - 4px);   /* lantern just left of the number */
+  z-index: 2;
+  width: var(--bear);
+  will-change: transform;               /* moved along the line by script.js */
+  pointer-events: none;
+}
+/* hidden while its stand-in (.bear-trip) floats down from the Sponsors sea */
+.faq__bear.is-away { visibility: hidden; }
+
+/* ---------- Questions appear after the bear arrives ---------- */
+/* While the bear is on its trip (.faq.is-hidden), the line, numbers and
+   questions are hidden. When it lands by question 1, script.js draws the
+   dashed line along its length: down into number 1, which pops in (.is-dot),
+   then its question fades in (.is-in); then on down to number 2, and so on.
+   Opacity and transform only. Hidden questions can't be clicked; tabbing into
+   them shows everything at once. */
+.faq.is-hidden .faq__item { pointer-events: none; }
+.faq.is-hidden .faq__item.is-in { pointer-events: auto; }
+.faq.is-hidden .faq__item:not(.is-dot) .faq__q::after { transform: scale(0); }
+.faq.is-hidden .faq__item:not(.is-in) .faq__q::before { opacity: 0; transform: scale(.94) translateY(6px); }
+.faq.is-hidden .faq__item:not(.is-in) .faq__q { color: transparent; text-shadow: none; }
+
+/* ---------- The bear's trip: sea -> bubble pop -> dive into the FAQ ---------- */
+/* A page-level layer over the Sponsors sea and the FAQ (script.js places it),
+   so the bear can cross the edge between them. As you scroll down to the FAQ,
+   the bear floats in a bubble from the left toward the middle of the sea
+   (tied to the scroll, so it drifts back if you scroll up). When the FAQ is
+   well in view, the bubble pops and the bear dives to its spot by the
+   questions, then hands over to the real .faq__bear. Never clickable. */
+.bear-trip {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: hidden;             /* no sideways scrollbar while it's off to the left */
+  z-index: 59;                  /* just under the sponsors' bubble burst (60) */
+  pointer-events: none;
+}
+.bear-trip__rider {             /* moved by script.js (transform only) */
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.bear-trip__bob {               /* gentle bobbing while it floats */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: trip-bob 3.4s ease-in-out infinite;
+}
+.bear-trip__bear {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--bw);
+  height: auto;
+  translate: -50% -50%;
+  scale: -1 1;                  /* faces right, like the bear by the questions */
+}
+.bear-trip__bubble {
+  position: absolute;
+  inset: 0;
+  background: url("assets/bubble.png") center / contain no-repeat;
+  opacity: .9;
+}
+.bear-trip__drop {              /* the little bubbles flying off when it pops */
+  position: absolute;
+  aspect-ratio: 1;
+  background: url("assets/bubble.png") center / contain no-repeat;
+}
+.bear-trip__ring {              /* the flash of the bubble's skin as it pops */
+  position: absolute;
+  inset: 4%;
+  border: 2px solid rgba(255, 252, 240, .85);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 255, 255, .45);
+}
+.bear-trip__spark {             /* short chalky "pop" strokes */
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(255, 250, 235, .95);
+  transform-origin: 50% 50%;
+}
+/* small bubbles trailing off the bear as it swims (script.js puff()) */
+.puff {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: 1;
+  background: url("assets/bubble.png") center / contain no-repeat;
+  pointer-events: none;
+}
+.reef { cursor: default; }
+/* the little fish that comes to look at the bear's lantern (script.js) */
+.lure-fish {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.lure-fish img { display: block; width: 100%; height: auto; transform: rotate(18deg); }
+.lure-fish.is-nibbling img { animation: nibble 1.1s ease-in-out infinite alternate; }
+@keyframes nibble {
+  from { transform: translate(0, 0) rotate(14deg); }
+  to   { transform: translate(4px, 5px) rotate(26deg); }
+}
+.faq__trail {                   /* under the bear (z 2) and the questions (z 1, later in the page) */
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@keyframes trip-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-6%) rotate(3deg); }
+}
+.faq__bear img {
+  display: block;
+  width: 100%;
+  height: auto;
+  scale: -1 1;
+  animation: bear-bob 3.2s ease-in-out infinite;
+}
+.faq__pool {                            /* the lantern's warm light on the water around it */
+  position: absolute;
+  left: 82.3%;
+  top: 16%;
+  width: 280%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 226, 160, .2), rgba(255, 226, 160, .08) 35%, rgba(255, 226, 160, 0) 65%);
+  pointer-events: none;
+  animation: lantern 2.4s ease-in-out infinite alternate;
+}
+.faq__glow {                            /* the lantern's light, at 82.3% / 16.7% */
+  position: absolute;
+  left: 82.3%;
+  top: 16%;
+  width: 70%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 240, 190, .55), rgba(255, 233, 168, 0) 65%);
+  animation: bear-bob 3.2s ease-in-out infinite, lantern 2.4s ease-in-out infinite alternate;
+}
+@keyframes bear-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-7%) rotate(2deg); }
+}
+@keyframes lantern { from { opacity: .65; } to { opacity: 1; } }
+
+/* ---------- Phones / narrow windows ---------- */
+/* No room beside the reef: the questions take the width, the sign sits
+   above them and the reef shows below. */
+@media (max-width: 760px) {
+  /* no forced full-screen height: the reef sits right under the questions,
+     its top (open water) a little behind the last one */
+  .reef { min-height: 0; padding: 30vw 3vw calc(var(--art-h) * .72); }
+  .reef__sign { left: 6vw; }
+  .reef__sign img { width: clamp(180px, 52vw, 300px); }
+  .faq {
+    --bear: clamp(60px, 17vw, 96px);
+    --dot: 28px;
+    --gap: 7px;
+    --k: .38;                           /* slimmer bars, so the questions fit on one line */
+    width: auto;
+    margin-left: 0;
+    left: 0;
+  }
+  .faq__q { font-size: clamp(1.05rem, 4.4vw, 1.25rem); }
+  .faq__panel p { font-size: 1rem; }
+  .reef__fish { display: none; }        /* no open water above the questions for them here */
+}
+
 .footer {
   text-align: center;
   padding: 2rem 1rem;
-  background: #3a96a2;
+  background: #2b3a44;          /* the reef floor (bottom of faq-reef.webp) */
   color: var(--cream);
 }
 .footer p {
@@ -1013,15 +2503,202 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
   text-shadow: 0 2px 0 var(--ink);
 }
 
+/* ===================== Apply tag (landing page) ===================== */
+/* "APPLY NOW ->" on a little pennant hanging from the blimp's belly on a
+   string, swaying; it goes to the Google Form, like About's "Apply now".
+   The pennant (assets/apply-tag-pennant.webp) is drawn in the banner's
+   cream paper and pencil. script.js ("Flowing tag") redraws it on a canvas
+   so the cloth waves and the words bend with it; without that it's this
+   still version. In the intro it flies in with the blimp, from the right. */
+.blimp-tag {
+  position: absolute;
+  left: 8.4%;                    /* the string hangs ~9% along the blimp, under its belly, */
+  top: 84%;                      /* so the tail clears the tall Schedule tower */
+  width: max(212px, 26cqw);
+  pointer-events: auto;
+  transform-origin: 3% 0;
+  animation: tag-swing 3.6s ease-in-out infinite;
+  text-decoration: none;
+}
+@keyframes tag-swing { 0%, 100% { rotate: 2.5deg; } 50% { rotate: -2.5deg; } }
+/* the pennant's top corner sits a little below its box: the string runs on
+   under the paper to it */
+.blimp-tag__string {
+  display: block;
+  width: 1.5px;
+  height: calc(max(18px, 2.6cqw) + max(11px, 1.4cqw));
+  margin-left: 3.2%;
+  margin-bottom: calc(-1 * max(11px, 1.4cqw));
+  background: #8a9a9e;
+}
+.blimp-tag__card {
+  position: relative;
+  display: block;
+  aspect-ratio: 640 / 250;
+  background: url("assets/apply-tag-pennant.webp") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(30, 80, 95, .16));
+  transition: translate .2s ease;
+}
+/* spaced capitals in the countdown's teal, printed into the paper like the
+   drawing's building labels (SCHEDULE, SPONSORS...), tilted up with the
+   first part of the pennant */
+.blimp-tag__text {
+  position: absolute;
+  left: 6%;
+  width: 66%;
+  top: 13%;
+  height: 70%;
+  rotate: -3deg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3990a8;
+  font: 400 max(15px, 1.9cqw)/1 "Alice", Georgia, serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+  transition: color .2s ease, letter-spacing .25s ease;
+}
+.blimp-tag:is(:hover, :focus-visible) .blimp-tag__card { translate: 0 -2px; }
+.blimp-tag:is(:hover, :focus-visible) { animation-play-state: paused; }   /* holds still while you aim at it */
+.blimp-tag:is(:hover, :focus-visible) .blimp-tag__text { letter-spacing: .18em; color: #2b7d94; }
+.blimp-tag:focus-visible { outline: none; }
+.blimp-tag:focus-visible .blimp-tag__text { text-decoration: underline 1.5px; text-underline-offset: .18em; }
+
+/* Flowing tag (script.js): a canvas draws the waving cloth; the still paper
+   and words underneath are made invisible (the link keeps its aria-label) */
+.blimp-tag__flow { position: absolute; left: 0; width: 100%; pointer-events: none; display: none; }
+.blimp-tag.is-flowing .blimp-tag__flow { display: block; }
+.blimp-tag.is-flowing .blimp-tag__card { background-image: none; }
+.blimp-tag.is-flowing:is(:hover, :focus-visible) .blimp-tag__card { translate: none; }
+/* hidden anyway; no transitions, so the canvas always reads the final style */
+.blimp-tag.is-flowing .blimp-tag__text { opacity: 0; transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .blimp-tag { animation: none; } }
+
+/* ===================== Coming soon ===================== */
+/* Sections marked data-soon="Name" in index.html aren't public yet: they're
+   hidden, and the links to them say "Name is coming soon" instead (script.js,
+   "Coming soon"). Delete a section's data-soon to launch it. */
+[data-soon] { display: none !important; }   /* until script.js removes them */
+.content--top:not(:has(> section:not([data-soon]))) { display: none; }
+
+/* In the hero, the blimp's banner says it: "Tracks" / "coming soon" */
+.blimp__note {
+  position: absolute;
+  left: 42%;
+  width: 50%;
+  top: 30%;
+  height: 46%;
+  rotate: 5deg;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: "Alice", Georgia, serif;
+  line-height: 1.05;
+  color: #3990a8;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.blimp__note b    { font-weight: 400; font-size: clamp(18px, 3.2cqw, 54px); }
+.blimp__note span { font-size: clamp(14px, 2.4cqw, 34px); font-style: italic; }
+@container (max-width: 659px) {
+  .blimp__note { flex-direction: row; gap: .35em; }
+  .blimp__note b, .blimp__note span { font-size: clamp(14px, 4.6cqw, 24px); }
+}
+.blimp.is-noting .blimp__note { opacity: 1; }
+.blimp.is-noting .blimp__text { opacity: 0; }
+/* a little shake of the banner when it changes */
+.blimp.is-noting { animation: float 4.6s ease-in-out infinite, blimp-nod .6s ease; }
+@keyframes blimp-nod {
+  0%, 100% { rotate: 0deg; }
+  30%      { rotate: -1.6deg; }
+  65%      { rotate: 1deg; }
+}
+
+/* Anywhere else (About's FAQ link): a small note at the bottom of the window */
+.soon-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  translate: -50% 1rem;
+  padding: .7rem 1.25rem .75rem;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #2c6f82;
+  font: 400 1.05rem/1.2 "Alice", Georgia, serif;
+  box-shadow: 0 6px 24px rgba(20, 60, 70, .25);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, translate .3s ease;
+}
+.soon-toast.is-in { opacity: 1; translate: -50% 0; }
+
+/* When About is the last section (everything after it is coming soon), its
+   water doesn't darken toward Tracks' green: it stays About's blue, and the
+   footer carries on in the same blue with the paper grain and teal lettering. */
+.about--last .about__darken,
+.about--last .about__fade--bottom { display: none; }
+.footer.footer--after-about {
+  background: #c9e9fe url("assets/about-grain.webp") 0 0 / 18vw auto;
+  color: #3d8b9e;
+  padding-top: 2.5rem;
+}
+.footer.footer--after-about p { font-family: "Alice", Georgia, serif; font-weight: 400; text-shadow: none; }
+.footer.footer--after-about .soon-list__items li { border-color: rgba(61, 139, 158, .55); }
+.soon-list { margin: 0 auto 2rem; max-width: 48rem; }
+.footer .soon-list__title {     /* .footer p would zero the margin */
+  margin: 0 0 1.1rem;
+  font: 400 clamp(1.35rem, 2.1vw, 1.7rem)/1.2 "Alice", Georgia, serif !important;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow: none !important;
+  opacity: .9;
+}
+.soon-list__items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soon-list__items li {
+  padding: .45rem 1.2rem .5rem;
+  border: 1px dashed rgba(246, 231, 200, .5);
+  border-radius: 999px;
+  font: 400 1.3rem/1.2 "Alice", Georgia, serif;
+}
+
 /* ===================== Reduced motion ===================== */
 /* No swimming, bobbing, drifting, parallax or bubble burst: script.js skips
    the burst and parallax, so the sponsors show their final layout. The
    countdown still updates. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .boat, .boat img, .blimp, .scroll-hint, .fish, .fish img, .bubble,
-  .subway__sign { animation: none; }
+  .blimp, .blimp__flag, .scroll-hint, .fish, .fish img, .bubble,
+  .subway__sign, .reef__sign, .faq__bear img, .faq__glow, .reef__light span,
+  .faq__item.is-lit .faq__q::after, .pearl::before, .faq__pool, .weed { animation: none; }
+  .reef__fish { display: none; }
+  .reef__motes, .reef-rise, .bear-trip { display: none; }
+  .faq__item, .faq__a, .faq__bear, .faq__q::after { transition: none; }
   .rising { display: none; }
+  /* About: no hold, nothing sways or drifts; everything is simply shown */
+  .about { --par: 0; }
+  .about__doodles use, .about__rays span, .stat__bubble, .den__float, .den__pebble, .about__roaree, .about__roaree.is-waving, .bottle,
+  .scroll.is-open { animation: none; }
+  .scroll { --u: 1; }                         /* scrolls simply open */
+  .about__rising { display: none; }
+  /* the turtle rests low on the right, still */
+  .turtle { animation: none; translate: calc(94vw - 100%) 0; }
+  .turtle__lane { animation: none; translate: 0 0; }
+  .turtle__body, .turtle__part { animation: none; }
   /* fish rest at their spots from the Figma frame */
   .fish { transform: translateX(calc(var(--x) * 1vw)); }
 }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" preserveAspectRatio="none">
+<!-- wear for the About letter's paper (stretched over the sheet): uneven
+     warm ageing at the edges, a few old water stains with darker tide
+     lines, little age spots, and a soft crease from being rolled up -->
+<defs>
+  <radialGradient id="edge" cx=".5" cy=".46" r=".74">
+    <stop offset=".5" stop-color="#a77a45" stop-opacity="0"/>
+    <stop offset=".84" stop-color="#a77a45" stop-opacity=".14"/>
+    <stop offset="1" stop-color="#93652f" stop-opacity=".36"/>
+  </radialGradient>
+  <filter id="mottle" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".022 .03" numOctaves="4" seed="11" result="n"/>
+    <feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -.7" result="a"/>
+    <feComposite in="SourceGraphic" in2="a" operator="arithmetic" k1="1"/>
+  </filter>
+  <filter id="stain" x="-40%" y="-40%" width="180%" height="180%">
+    <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="3" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="18" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="1.1"/>
+  </filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".8"/></filter>
+</defs>
+<rect width="400" height="560" fill="url(#edge)" filter="url(#mottle)"/>
+<g filter="url(#stain)" fill="#b8884e" stroke="#a5743c" stroke-linejoin="round">
+  <ellipse cx="322" cy="470" rx="44" ry="30" fill-opacity=".06" stroke-opacity=".17" stroke-width="2"/>
+  <ellipse cx="300" cy="500" rx="16" ry="11" fill-opacity=".04" stroke-opacity=".11" stroke-width="1.6"/>
+  <ellipse cx="58" cy="96" rx="24" ry="17" fill-opacity=".05" stroke-opacity=".13" stroke-width="1.7"/>
+  <ellipse cx="362" cy="196" rx="14" ry="20" fill-opacity=".04" stroke-opacity=".1" stroke-width="1.5"/>
+</g>
+<g fill="#9c6a35" filter="url(#soft)"><circle cx="304.9" cy="51.2" r="2.4" fill-opacity="0.16"/><circle cx="395.2" cy="550.1" r="1.5" fill-opacity="0.26"/><circle cx="363.1" cy="18.2" r="2.7" fill-opacity="0.15"/><circle cx="37.7" cy="7.6" r="0.9" fill-opacity="0.21"/><circle cx="14.1" cy="236.4" r="2.2" fill-opacity="0.29"/><circle cx="372.5" cy="38.2" r="2.7" fill-opacity="0.28"/><circle cx="2.5" cy="21.7" r="3.4" fill-opacity="0.22"/><circle cx="53.0" cy="159.8" r="2.9" fill-opacity="0.27"/><circle cx="253.4" cy="7.9" r="2.9" fill-opacity="0.27"/><circle cx="105.7" cy="533.9" r="2.7" fill-opacity="0.16"/><circle cx="12.9" cy="65.2" r="2.8" fill-opacity="0.24"/><circle cx="350.6" cy="121.4" r="1.0" fill-opacity="0.18"/><circle cx="48.6" cy="333.2" r="2.6" fill-opacity="0.28"/><circle cx="344.8" cy="329.9" r="3.1" fill-opacity="0.24"/><circle cx="26.8" cy="513.8" r="1.3" fill-opacity="0.15"/><circle cx="6.2" cy="425.9" r="3.4" fill-opacity="0.16"/><circle cx="387.3" cy="354.3" r="2.0" fill-opacity="0.17"/><circle cx="184.3" cy="9.3" r="3.4" fill-opacity="0.27"/><circle cx="14.3" cy="242.3" r="2.8" fill-opacity="0.21"/><circle cx="33.1" cy="366.1" r="2.5" fill-opacity="0.28"/><circle cx="393.9" cy="462.7" r="2.7" fill-opacity="0.17"/><circle cx="340.2" cy="34.9" r="1.4" fill-opacity="0.22"/></g>
+<path d="M0 300C80 293 160 308 250 299S352 292 400 303" fill="none" stroke="#8f7350" stroke-opacity=".12" stroke-width="1.4" filter="url(#soft)"/>
+<path d="M0 302.6C80 295.6 160 310.6 250 301.6S352 294.6 400 305.6" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/>
+</svg>

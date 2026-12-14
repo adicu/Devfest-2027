@@ -8,13 +8,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+  <!-- Alice: the one typeface of the hero, About and the footer (it matches the drawing's lettering) -->
+  <link href="https://fonts.googleapis.com/css2?family=Alice&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Preload the sunset so the crossfade never flashes blank -->
-  <link rel="preload" as="image" href="assets/skyline-sunset-wide.jpg" />
+  <!-- Hero intro (script.js, "Hero intro"): on a first visit, hide the finished
+       drawing before the first paint so it can paint itself in. Add ?intro to
+       the URL to watch it again. Never with reduced motion; a timer removes the
+       class if anything goes wrong. -->
+  <script>
+    (function () { try {
+      var d = document.documentElement, force = /[?&]intro\b/.test(location.search);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!force && (localStorage.getItem("devfest-intro-seen") || location.hash)) return;
+      d.classList.add("intro-on");
+      setTimeout(function () { d.classList.remove("intro-on"); }, 9000);
+    } catch (e) {} })();
+  </script>
+  <!-- Preload the first (blue) skyline so it shows as early as possible -->
+  <link rel="preload" as="image" href="assets/skyline-home-blue.jpg"
+        imagesrcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
+        imagesizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw" />
+  <!-- The FAQ's bar and number states, so they never flash in. Off while the
+       FAQ is "coming soon"; put these back when it launches.
+  <link rel="preload" as="image" href="assets/faq-pill-hover.webp" />
+  <link rel="preload" as="image" href="assets/faq-pill-open.webp" />
+  <link rel="preload" as="image" href="assets/faq-panel-joined.webp" />
+  <link rel="preload" as="image" href="assets/faq-dot.webp" />
+  <link rel="preload" as="image" href="assets/faq-dot-lit.webp" />
+  -->
 </head>
 <body>
 
-  <!-- ============ HERO: sticky skyline, day -> sunset on scroll ============ -->
+  <!-- ============ HERO: sticky skyline, light blue -> pink sunset on scroll ============ -->
   <header class="hero" id="top">
     <div class="hero__sticky">
       <!-- Portrait screens only: the art's own sky color fills the space above
@@ -24,40 +49,78 @@
 
       <!-- The stage is sized and placed exactly like the displayed 16:9 image.
            Landscape: covers the window, centered. Portrait: full width, anchored
-           to the bottom (see .stage in styles.css). Hotspots, boat and blimp live
+           to the bottom (see .stage in styles.css). Hotspots and blimp live
            inside it, so they always line up with the drawing. -->
       <div class="stage">
-        <img class="skyline skyline--day" src="assets/skyline-day-wide.jpg"
-             alt="Hand-drawn New York skyline over the water in daylight" />
-        <img class="skyline skyline--sunset" src="assets/skyline-sunset-wide.jpg"
+        <!-- 1920 / 2560 / 3840 wide; sizes = the art's width (it covers the
+             window: max(100vw, 178vh) in landscape, 100vw in portrait) -->
+        <img class="skyline skyline--day" src="assets/skyline-home-blue.jpg"
+             srcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
+             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
+             alt="Hand-drawn New York skyline under a light blue sky; the buildings are labeled Tracks, About, Schedule, Sponsors, Speakers, FAQ and Judges" />
+        <!-- the sunset only shows once you scroll, so script.js loads it
+             just after the page ("Sunset image, loaded later") -->
+        <img class="skyline skyline--sunset" data-src="assets/skyline-home.jpg"
+             data-srcset="assets/skyline-home-1920.jpg 1920w, assets/skyline-home-2560.jpg 2560w, assets/skyline-home.jpg 3840w"
+             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
              alt="" aria-hidden="true" />
 
+        <!-- Depth layers for the mouse parallax: filled in by script.js
+             ("Depth") on computers with a mouse, after the page loads -->
+        <div class="depth" aria-hidden="true"></div>
+
+        <!-- Hover "paint bloom": each labeled building, cut out of the drawing
+             (buildings + pencil lines + label), sits over the art; hovering or
+             focusing its hotspot floods it with brighter paint from the bottom
+             (styles.css, "Paint bloom"). Positions are % of the art. -->
+        <div class="paint" aria-hidden="true">
+          <img class="paint__b paint--tracks" src="assets/hero/cut-tracks.webp" alt="" style="left:43.39%;top:52.5%;width:8.96%;height:23.15%" />
+          <img class="paint__b paint--about" src="assets/hero/cut-about.webp" alt="" style="left:44.64%;top:74.35%;width:12.86%;height:17.96%" />
+          <img class="paint__b paint--schedule" src="assets/hero/cut-schedule.webp" alt="" style="left:64.17%;top:23.06%;width:4.79%;height:38.24%" />
+          <img class="paint__b paint--sponsors" src="assets/hero/cut-sponsors.webp" alt="" style="left:69.64%;top:56.3%;width:6.46%;height:31.11%" />
+          <img class="paint__b paint--speakers" src="assets/hero/cut-speakers.webp" alt="" style="left:79.58%;top:43.52%;width:4.17%;height:36.11%" />
+          <img class="paint__b paint--faq" src="assets/hero/cut-faq.webp" alt="" style="left:85.99%;top:46.94%;width:4.53%;height:12.31%" />
+          <img class="paint__b paint--judges" src="assets/hero/cut-judges.webp" alt="" style="left:91.46%;top:60.83%;width:5.0%;height:27.59%" />
+        </div>
+
         <!-- Clickable buildings: positions are % of the art.
-             Schedule comes after About so it sits on top where they overlap. -->
+             About comes after Tracks so it sits on top where they meet.
+             Speakers and Judges both go to the Speakers & Judges section. -->
         <nav class="hotspots" aria-label="Main">
+          <a class="hotspot hotspot--tracks"   href="#tracks">Tracks</a>
           <a class="hotspot hotspot--about"    href="#about">About</a>
           <a class="hotspot hotspot--schedule" href="#schedule">Schedule</a>
-          <a class="hotspot hotspot--tracks"   href="#tracks">Tracks</a>
+          <a class="hotspot hotspot--sponsors" href="#sponsors">Sponsors</a>
+          <a class="hotspot hotspot--speakers" href="#judges">Speakers</a>
           <a class="hotspot hotspot--faq"      href="#faq">FAQ</a>
-          <a class="hotspot hotspot--judges"   href="#judges">Judges &amp; Speakers</a>
+          <a class="hotspot hotspot--judges"   href="#judges">Judges</a>
         </nav>
 
-        <!-- Sponsors boat floating on the water -->
-        <a class="boat" href="#sponsors" aria-label="Sponsors">
-          <img src="assets/boat-sponsors.png" alt="" />
-        </a>
-
-        <!-- Blimp flies across the sky as you scroll -->
+        <!-- Blimp flies in from the right as you scroll -->
         <div class="blimp">
-          <img src="assets/blimp-banner.png" alt="DevFest blimp" />
-          <!-- Countdown to Feb 6, 2027 9:00 AM New York time (script.js).
+          <!-- The drawing is split in two at the tow lines (38.5% across): the
+               airship (and lines), and the banner, which flutters on its own
+               rhythm, pivoting where the lines meet it (styles.css, "Blimp
+               movement"). The banner's words and notes move with it. -->
+          <img class="blimp__body" src="assets/blimp-home.webp" alt="DevFest blimp" />
+          <div class="blimp__flag">
+          <img class="blimp__flag-img" src="assets/blimp-home.webp" alt="" aria-hidden="true" />
+          <!-- Countdown to Feb 5, 2027 5:00 PM New York time (script.js).
                The visible text is hidden from screen readers; the live region
                below says the same thing once a minute instead of every second. -->
-          <span class="blimp__text" aria-hidden="true">
-            <span class="blimp__date">(Tentatively) Feb 6</span>
-            <span class="blimp__count"><span class="cd-long">Columbia University</span><span class="cd-short">Columbia</span></span>
+          <span class="blimp__text">
+            <span class="blimp__date" aria-hidden="true">Feb 5</span>
+            <span class="blimp__count" aria-hidden="true"><span class="cd-long">Columbia University</span><span class="cd-short">Columbia</span></span>
           </span>
-          <span class="sr-only countdown-live" aria-live="polite">DevFest 2027: tentatively February 6, 2027 at Columbia University.</span>
+          <!-- "Tracks · coming soon", shown briefly when a building that isn't ready is clicked -->
+          <span class="blimp__note" aria-hidden="true"></span>
+          </div>
+          <!-- Apply: a little pennant hanging from the blimp on a string (styles.css, "Apply tag") -->
+          <a class="blimp-tag" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)">
+            <span class="blimp-tag__string" aria-hidden="true"></span>
+            <span class="blimp-tag__card"><span class="blimp-tag__text">Apply now &rarr;</span></span>
+          </a>
+          <span class="sr-only countdown-live" aria-live="polite">DevFest 2027: February 5, 2027 at Columbia University.</span>
         </div>
       </div>
 
@@ -67,30 +130,288 @@
 
   <!-- ============ CONTENT SECTIONS (fill these in!) ============ -->
   <main>
+
+  <!-- ============ ABOUT: under the water ============ -->
+  <!-- Layout: your background drawing (pale blue paper with the swirl) as
+       the water; on the left a little mossy rock island floating in the
+       water with Roaree lounging on top, and the stat bubbles he blows drifting up into
+       the open water; on the right a message in a bottle (one scroll with
+       both messages and the FAQ link); a turtle swimming behind it all.
+       Everything sits in its place; nothing flies in. Wide screens: the
+       scene holds still on screen for a short stretch of scrolling (so you
+       stay on it a moment), then scrolls on with the page. The only reveal: once the bottle is well into view it uncorks and
+       its scroll unrolls and writes itself in ("Who is ADI?", then "About
+       DevFest"; on a timer, so you can stop and read). Below the scene is a
+       stretch of open water where it darkens into Tracks (script.js, "About
+       scene").
+       Wide screens: side by side (Roaree left, the letter right). Phones /
+       short windows / reduced motion: one column (Roaree on his rock, the
+       bubbles, then the scroll).
+       Nothing sits in a grid: Roaree, the bottle, the scroll and the bubbles
+       float where they are and drift.
+       Three stacked layers, back to front: .about__stage (your background,
+       pencil sparkles, rising bubbles, the turtle), .about__content (Roaree's
+       island, the bottle + scroll, stats), .about__fore (darkening, the fade
+       into Tracks, paper grain).
+       Interactive: click the bottle for bubbles; pop any bubble (stat bubbles blow back
+       up and lean away from the cursor); click the open water to blow
+       bubbles; click Roaree or the turtle (script.js, "Bubble play"). -->
+  <!-- Open water between the skyline and About, so you sink in for a moment
+       before the About scene starts (styles.css, "Dive"). Its color is the
+       hero's water (--about-top), which About's top fade continues. -->
+  <div class="dive" aria-hidden="true">
+    <span style="--x: 14%; --s: 14px; --t: 9s;  --d: -2s"></span>
+    <span style="--x: 31%; --s: 9px;  --t: 7s;  --d: -5s"></span>
+    <span style="--x: 58%; --s: 18px; --t: 11s; --d: -1s"></span>
+    <span style="--x: 77%; --s: 11px; --t: 8s;  --d: -6s"></span>
+    <span style="--x: 90%; --s: 8px;  --t: 10s; --d: -3s"></span>
+  </div>
+  <section id="about" class="about" aria-label="About">
+
+    <div class="about__stage" aria-hidden="true">
+      <!-- your background drawing: pale blue paper with the swirl -->
+      <div class="about__bg"></div>
+      <!-- soft light coming down from the surface, slowly shimmering -->
+      <div class="about__rays">
+        <span style="--x:12%;--w:7vw;--o:.55;--t:9s;--d:-3s"></span>
+        <span style="--x:27%;--w:11vw;--o:.72;--t:11s;--d:-7s"></span>
+        <span style="--x:47%;--w:6vw;--o:.48;--t:8s;--d:-1s"></span>
+        <span style="--x:62%;--w:12vw;--o:.65;--t:12s;--d:-5s"></span>
+        <span style="--x:84%;--w:8vw;--o:.52;--t:10s;--d:-8s"></span>
+      </div>
+      <!-- little pencil sparkles and bubbles, like the ones around the
+           hero's buildings; they twinkle (x / y = where, % of the screen) -->
+      <svg class="about__doodles">
+        <defs>
+          <g id="doodle-a"><circle cx="5" cy="15" r="3.2" /><path d="M11 3L8 11M15.5 5L12.5 13" /></g>
+          <g id="doodle-b"><path d="M7 1V13M1 7H13" /><circle cx="17" cy="15" r="2.4" /></g>
+          <g id="doodle-c"><path d="M3 12L6 3M7.5 13L10.5 4" /><circle cx="15" cy="13" r="2.6" /></g>
+        </defs>
+        <use href="#doodle-a" x="9%" y="17%" style="--t: 3.4s; --d: -1s" />
+        <use href="#doodle-c" x="27%" y="8%" style="--t: 4.2s; --d: -3s" />
+        <use href="#doodle-b" x="43%" y="29%" style="--t: 3.8s; --d: -2s" />
+        <use href="#doodle-a" x="36%" y="57%" style="--t: 4.6s; --d: -.5s" />
+        <use href="#doodle-c" x="46%" y="84%" style="--t: 3.6s; --d: -2.5s" />
+        <use href="#doodle-b" x="94%" y="12%" style="--t: 4s; --d: -1.5s" />
+        <use href="#doodle-a" x="90%" y="66%" style="--t: 3.2s; --d: -3.2s" />
+        <use href="#doodle-c" x="66%" y="5%" style="--t: 4.4s; --d: -.8s" />
+      </svg>
+      <div class="about__rising"></div>
+      <!-- the turtle (your Procreate layers, stacked like the drawing): cruises
+           slowly along the bottom, under the letter and the bubbles, then
+           back again farther off; click it for a spin.
+           Each part: left/top/width = % of the whole turtle, --o = its joint -->
+      <div class="turtle">
+        <div class="turtle__lane">
+          <div class="turtle__body">
+            <img class="turtle__part turtle__fin turtle__fin--back-far" src="assets/turtle-fin-back-far.webp" alt="" style="left:0%;top:70.87%;width:21.20%;--o:94.7% 6.8%" />
+            <img class="turtle__part turtle__fin turtle__fin--back" src="assets/turtle-fin-back.webp" alt="" style="left:7.04%;top:77.81%;width:21.28%;--o:94.4% 6.3%" />
+            <img class="turtle__part turtle__fin turtle__fin--front-far" src="assets/turtle-fin-front-far.webp" alt="" style="left:76.32%;top:32.53%;width:20.24%;--o:7.5% 11.5%" />
+            <img class="turtle__part turtle__head" src="assets/turtle-head.webp" alt="" style="left:50.08%;top:0%;width:49.92%;--o:38% 72.6%" />
+            <img class="turtle__part turtle__fin turtle__fin--front" src="assets/turtle-fin-front.webp" alt="" style="left:61.52%;top:40.86%;width:16.48%;--o:83.5% 4.9%" />
+            <img class="turtle__part turtle__shell" src="assets/turtle-shell.webp" alt="" style="left:2.08%;top:23.58%;width:72.16%" />
+          </div>
+        </div>
+      </div>
+      <div class="about__fade about__fade--top"></div>
+    </div>
+
+    <div class="about__fore" aria-hidden="true">
+      <div class="about__darken"></div>
+      <div class="about__fade about__fade--bottom"></div>
+      <div class="about__fx"></div>
+      <!-- the hero's paper grain, over the whole scene (lifted from the
+           hero drawing itself), so everything reads as one painting -->
+      <div class="about__grain"></div>
+    </div>
+
+    <!-- .about__hold: the scene holds still while you scroll through it (a
+         short pause, nothing moves in), then scrolls on with the page -->
+    <div class="about__hold">
+    <div class="about__content">
+      <!-- Roaree's floating rock: your drawing (its layers cut out of the
+           white and put back together): the rock with its mossy top and
+           the moss tufts along the back (assets/about-rock.webp), and the
+           six little rocks floating around it (assets/about-pebbles.webp,
+           all six in one picture; each <svg> below shows just one). Roaree
+           lies on the moss in front of the tufts, with a soft moss-green
+           shadow under him. He has a thin pencil outline (drawn into
+           assets/roaree.webp) in a darker shade of each part's own colour,
+           like the lines on the rock, so he stands out from the water. The rock and Roaree bob together (.den__float);
+           each little rock drifts on its own beat (.den__pebble). It all
+           stays put on the page.
+           The SVG is 600 x 1000 units; the art inside is placed in your
+           drawing's own pixels (its 2000 x 1379 canvas), scaled by .74.
+           The lower part of the rock fades a little into the water
+           (.den__haze, the rock's own shape filled with a water-coloured
+           gradient), so it sits in the water rather than on top of it. -->
+      <div class="about__den">
+        <svg class="about__den-art" viewBox="0 0 600 1000" preserveAspectRatio="xMinYMid meet">
+          <defs>
+            <radialGradient id="den-shadow">
+              <stop offset="0" stop-color="#4c7d4f" stop-opacity=".42" />
+              <stop offset=".55" stop-color="#4c7d4f" stop-opacity=".18" />
+              <stop offset="1" stop-color="#4c7d4f" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="den-haze-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset=".18" stop-color="#d4ecf7" stop-opacity="0" />
+              <stop offset=".6" stop-color="#d4ecf7" stop-opacity=".16" />
+              <stop offset="1" stop-color="#cbe7f5" stop-opacity=".55" />
+            </linearGradient>
+            <mask id="den-rock-shape" style="mask-type: alpha">
+              <image href="assets/about-rock.webp" x="66" y="602" width="732" height="532" />
+            </mask>
+          </defs>
+          <g transform="translate(-15 50) scale(.74)">
+            <!-- the little rocks: --t how long one bob takes, --dl where it
+                 starts, --a / --ax how far it drifts (bigger = slower, less) -->
+            <g class="den__pebble" style="--t:8.5s;--dl:-2s;--a:-12px;--ax:3px"><svg x="27" y="962" width="203" height="176" viewBox="27 962 203 176"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:6.5s;--dl:-5s;--a:-16px;--ax:-3px"><svg x="245" y="1071" width="97" height="106" viewBox="245 1071 97 106"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:5s;--dl:-1s;--a:-18px;--ax:2px;opacity:.8"><svg x="232" y="1029" width="41" height="42" viewBox="232 1029 41 42"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:7s;--dl:-3.5s;--a:-14px;--ax:-2px"><svg x="648" y="1006" width="87" height="74" viewBox="648 1006 87 74"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:5.5s;--dl:-.5s;--a:-18px;--ax:3px;opacity:.85"><svg x="604" y="1059" width="41" height="59" viewBox="604 1059 41 59"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:4.6s;--dl:-2.6s;--a:-20px;--ax:-3px;opacity:.75"><svg x="659" y="1088" width="35" height="28" viewBox="659 1088 35 28"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__float">
+              <image class="den__rock" href="assets/about-rock.webp" x="66" y="602" width="732" height="532" />
+              <rect class="den__haze" x="66" y="602" width="732" height="532" fill="url(#den-haze-fill)" mask="url(#den-rock-shape)" />
+              <ellipse class="den__shadow" cx="380" cy="716" rx="205" ry="17" fill="url(#den-shadow)" />
+              <image class="about__roaree" href="assets/roaree.webp" x="140" y="417" width="583" height="310" role="img" aria-label="Roaree, the Columbia lion, as a mermaid lying on a little floating mossy rock" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- The message in a bottle: your bottle's shape and red bow, repainted
+           as glass in the hero's style (made by a script, all on your
+           drawing's 239 x 640 canvas so the layers line up): the far wall of
+           the glass (bottle-back.svg), the rolled letter tied with your bow
+           (bottle-note.svg), the cork (bottle-cork.svg), and the near wall
+           with its tint, thick edges, lip and reflections (bottle-glass.svg).
+           It lies tilted (--tilt) with the mouth toward the scroll; the cork
+           pops out when it opens. The open scroll is drawn in CSS. One scroll holds both
+           messages: "Who is ADI?" and "About DevFest". Once it's well into
+           view the rolled note slides up and away inside the glass, the
+           scroll slides out of the mouth and unrolls, then sways in the
+           current (scroll back up past it and it rolls back in).
+           Once it's out, the letter writes itself in on a short timer (not
+           the scroll position), so you can just stop and read.
+           data-from / data-to = the order the lines write in (their windows
+           are spread over that timer; script.js, "the letter writes itself
+           in"). -->
+      <div class="about__card about__message">
+        <!-- rough paper edges for the letter (and softer ones for its curls) -->
+        <svg class="about__defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="about-rough" x="-3%" y="-3%" width="106%" height="106%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" seed="9" />
+              <feDisplacementMap in="SourceGraphic" scale="12" />
+            </filter>
+            <filter id="about-rough-soft" x="-3%" y="-30%" width="106%" height="160%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="9" />
+              <feDisplacementMap in="SourceGraphic" scale="3" />
+            </filter>
+          </defs>
+        </svg>
+
+        <div class="bottle" aria-hidden="true">
+          <div class="bottle__art">
+            <img class="bottle__back" src="assets/bottle-back.svg" alt="" />
+            <img class="bottle__note" src="assets/bottle-note.svg" alt="" />
+            <img class="bottle__cork" src="assets/bottle-cork.svg" alt="" />
+            <img class="bottle__glass" src="assets/bottle-glass.svg" alt="" />
+          </div>
+        </div>
+
+        <article class="scroll" aria-label="About ADI and DevFest">
+          <span class="scroll__roll scroll__roll--top" aria-hidden="true"></span>
+          <div class="scroll__paper">
+            <div class="scroll__content">
+              <h2 class="scroll__title" data-split="chars" data-from=".12" data-to=".18">Who is ADI?</h2>
+              <p data-split="words" data-from=".15" data-to=".30">ADI is the App Development Initiative, Columbia's largest tech community. We run workshops, talks, labs, and the hackathon you're looking at right now, all built by students for students.</p>
+              <h2 class="scroll__title" data-split="chars" data-from=".35" data-to=".41">About DevFest</h2>
+              <p data-split="words" data-from=".39" data-to=".56">DevFest is Columbia's annual hackathon, hosted by App Development Initiative, and it's back for 2027! Join hundreds of student builders from across the country for three action-packed days of hands-on workshops, non-stop hacking and high-stakes judging. Bring an idea, find your team and build something amazing in the heart of New York City!</p>
+              <div class="scroll__actions" data-from=".56" data-to=".62">
+                <!-- the links, as little watercolor washes with a pencil edge
+                     (Apply now in Roaree's peach, the others in bubble aqua),
+                     then the FAQ line. A button with no href yet shows as a
+                     dashed pencil outline instead ("coming soon"). -->
+                <div class="scroll__buttons">
+                  <a class="letter-btn letter-btn--main" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.9 18.3zM14 6.8l3.2 3.2"/></svg>Apply now</a>
+                  <!-- Devpost (https://columbia-devfest-2027.devpost.com) and Discord
+                       (https://discord.com/invite/VTb3XV5FQ) buttons are taken out until
+                       launch; see git history for their markup. When the FAQ goes
+                       live, the line below can say <a class="scroll__link"
+                       href="#faq">Got questions? See the FAQ</a> again. -->
+                  <!-- on its own line under Apply now -->
+                  <p class="scroll__note">FAQ coming soon. Questions? Contact <a class="scroll__link" href="mailto:devfest@adicu.com">devfest@adicu.com</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="scroll__roll scroll__roll--bottom" aria-hidden="true"></span>
+        </article>
+      </div>
+
+      <!-- Stat bubbles: the bubbles Roaree has blown, floating in the open
+           water around him (over the rock and between the rock and the
+           scroll, never overlapping); they sway gently. --x / --y = where
+           each one sits (% of the screen), --px / --py = the same on phones
+           (% of the bubble area there), --k = its size. The sr-only line is
+           what screen readers hear. -->
+      <ul class="about__stats">
+        <li class="stat" style="--x:12;--y:16;--px:28;--py:18;--k:1.1">
+          <span class="sr-only">500+ registered hackers</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">500+</span><span class="stat__small">Registered Hackers</span></span>
+        </li>
+        <li class="stat" style="--x:27.5;--y:10.5;--px:70;--py:12;--k:.95">
+          <span class="sr-only">24.5% first-time hackers</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">24.5%</span><span class="stat__small">First-Time Hackers</span></span>
+        </li>
+        <li class="stat" style="--x:39;--y:26;--px:52;--py:44;--k:1">
+          <span class="sr-only">24 hours of hacking</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">24</span><span class="stat__small">Hours of Hacking</span></span>
+        </li>
+        <li class="stat" style="--x:43.5;--y:49;--px:22;--py:62;--k:.85">
+          <span class="sr-only">3 days of DevFest</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">3</span><span class="stat__small">Days of DevFest</span></span>
+        </li>
+        <li class="stat" style="--x:42;--y:73;--px:72;--py:76;--k:.9">
+          <span class="sr-only">Teams of 1 to 4</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__small">Teams of</span><span class="stat__big">1&ndash;4</span></span>
+        </li>
+      </ul>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============ COMING SOON ============
+       A section wrapped in <template data-soon="Name" data-id="its-id"> is
+       hidden for now (and none of its images download): links to it (the
+       hero's buildings) say "Name is coming soon" instead of jumping, and
+       the footer lists it under "Coming soon". To launch a section, delete
+       its <template ...> and </template> lines, keeping the section inside.
+       (script.js, "Coming soon"; styles.css, "Coming soon".) -->
   <div class="content content--top">
+    <template data-soon="Tracks" data-id="tracks">
+    <section id="tracks" class="tracks-section" aria-labelledby="tracks-title">
+      <h2 class="sr-only" id="tracks-title">Tracks</h2>
+      <div class="tracks-scene">
+        <img class="track-swash track-swash--1" src="assets/track1.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
+        <img class="track-swash track-swash--2" src="assets/track2.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
+        <img class="track-swash track-swash--3" src="assets/track3.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
+        <img class="track-swash track-swash--4" src="assets/track4.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
+        <img class="track-swash track-swash--5" src="assets/track5.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
 
-    <section id="about" class="section">
-      <h2>About</h2>
-      <p>DevFest is Columbia's annual hackathon, hosted by App Development Initiative, and it's back for 2027! Join hundreds of student builders from across the country for three action-packed days of hands-on workshops, non-stop hacking and high-stakes judging. Bring an idea, find your team and build something amazing in the heart of New York City!</p>
-      <div class="btn-row">
-        <button class="btn" type="button" disabled>Apply now</button>
-        <a class="btn" href="https://columbia-devfest-2027.devpost.com/" target="_blank" rel="noopener">Devpost</a>
-        <a class="btn" href="https://discord.gg/VTb3XV5FQ" target="_blank" rel="noopener">Discord</a>
-        <button class="btn" type="button" disabled>Schedule and Info Packet</button>
+        <button class="tracks-hotspot tracks-hotspot--1" type="button" data-track-toggle="1" aria-label="Show Track 1" aria-pressed="false"></button>
+        <button class="tracks-hotspot tracks-hotspot--2" type="button" data-track-toggle="2" aria-label="Show Track 2" aria-pressed="false"></button>
+        <button class="tracks-hotspot tracks-hotspot--3" type="button" data-track-toggle="3" aria-label="Show Track 3" aria-pressed="false"></button>
+        <button class="tracks-hotspot tracks-hotspot--4" type="button" data-track-toggle="4" aria-label="Show Track 4" aria-pressed="false"></button>
+        <button class="tracks-hotspot tracks-hotspot--5" type="button" data-track-toggle="5" aria-label="Show Track 5" aria-pressed="false"></button>
       </div>
     </section>
+    </template>
 
-    <section id="tracks" class="section">
-      <h2>Tracks</h2>
-      <div class="cards">
-        <article class="card"><h3>Healthcare</h3><p>Innovate to make healthcare more accessible, efficient, and effective. Build solutions that improve patient outcomes, streamline healthcare systems, and address challenges in physical and mental well-being.</p></article>
-        <article class="card"><h3>Social Impact</h3><p>Leverage technology to tackle social challenges and create positive change. Develop solutions that promote inclusivity, improve access to essential resources, and empower underserved communities.</p></article>
-        <article class="card"><h3>Environment</h3><p>Build a more sustainable future through technology. Create innovative solutions that address climate change, reduce waste, conserve natural resources, and promote environmental sustainability.</p></article>
-        <article class="card"><h3>Fintech</h3><p>Reimagine the future of finance through technology. Develop solutions that improve financial accessibility, simplify transactions, strengthen financial security, and make managing money easier for everyone.</p></article>
-        <article class="card"><h3>Education</h3><p>Transform the way people learn through technology. Build solutions that make education more accessible, personalize learning experiences, bridge educational gaps, and equip people with the skills they need to succeed.</p></article>
-      </div>
-    </section>
-
+    <template data-soon="Schedule" data-id="schedule">
     <section id="schedule" class="section">
       <h2>Schedule</h2>
       <ol class="timeline">
@@ -99,6 +420,7 @@
         <li><span class="time">Day 3</span> Judging &amp; awards</li>
       </ol>
     </section>
+    </template>
 
   </div>
 
@@ -107,6 +429,7 @@
        train = SPEAKERS), the pillar, the near track (right-bound train =
        JUDGES). While the section is on screen, script.js rolls one train
        through at a time, car by car; the next one comes in as it leaves. -->
+  <template data-soon="Speakers &amp; Judges" data-id="judges">
   <section id="judges" class="subway" aria-labelledby="judges-title">
     <h2 class="subway__sign" id="judges-title">
       <img src="assets/sign-speakers-judges.png" alt="Speakers &amp; Judges" />
@@ -176,8 +499,10 @@
       </button>
     </div>
   </section>
+  </template>
 
   <!-- ============ SPONSORS: underwater ============ -->
+  <template data-soon="Sponsors" data-id="sponsors">
   <section id="sponsors" class="sea" aria-labelledby="sponsors-title">
     <!-- Big bubbles rising out of the sea into the subway section above
          (twinned with .rising--subway there; script.js fills both). -->
@@ -199,6 +524,11 @@
       <div class="fish fish--rtl" style="--x:6;--y:41;--w:21.44;--t:18s;--delay:-12s;--wh:3.2s;--wd:-2.6s;--flip:1"><img src="assets/fish-5.png" alt="" /></div>
       <div class="fish fish--ltr" style="--x:72;--y:46;--w:21.23;--t:14s;--delay:-6s;--wh:2.6s;--wd:-0.2s;--flip:1"><img src="assets/fish-8.png" alt="" /></div>
     </div>
+
+    <!-- Small bubbles rising out of the reef (FAQ) below, across the edge and
+         up into this sea; twinned with .reef-rise--reef there (script.js
+         fills both). -->
+    <div class="reef-rise reef-rise--sea" aria-hidden="true"></div>
 
     <!-- Bubbles are generated by script.js (click one to pop it!) -->
     <div class="bubbles" aria-hidden="true"></div>
@@ -226,20 +556,125 @@
       </div>
     </div>
   </section>
+  </template>
 
-  <div class="content content--bottom">
-    <section id="faq" class="section">
-      <h2>FAQ</h2>
-      <details><summary>Who can participate?</summary><p>Answer goes here.</p></details>
-      <details><summary>Do I need a team?</summary><p>Answer goes here.</p></details>
-      <details><summary>How much does it cost?</summary><p>Answer goes here.</p></details>
-    </section>
-  </div>
+  <!-- ============ FAQ: the reef ============ -->
+  <!-- The reef painting sits at the bottom; the questions float in the open
+       water above it. One answer opens at a time; the anglerfish bear swims
+       to the question you're on and lights its number with its lantern.
+       script.js draws the dashed path between the numbers. -->
+  <template data-soon="FAQ" data-id="faq">
+  <section id="faq" class="reef" aria-labelledby="faq-title">
+    <h2 class="reef__sign" id="faq-title">
+      <img src="assets/sign-faq.png" alt="FAQ" />
+    </h2>
+
+    <!-- Far-off schools of fish drifting across the open water above the
+         questions (the Sponsors fish, small, dim and soft so they read as far
+         away; --y = % down the section). -->
+    <div class="reef__fish" aria-hidden="true">
+      <div class="school school--ltr" style="--y:9;--t:52s;--d:-8s">
+        <img src="assets/fish-2.png" alt="" style="--fx:0;--fy:0" />
+        <img src="assets/fish-8.png" alt="" style="--fx:-5;--fy:2.4" />
+        <img src="assets/fish-7.png" alt="" style="--fx:-9;--fy:-1.2" />
+      </div>
+      <div class="school school--rtl" style="--y:18;--t:64s;--d:-38s">
+        <img src="assets/fish-6.png" alt="" style="--fx:0;--fy:0" />
+        <img src="assets/fish-5.png" alt="" style="--fx:4.5;--fy:2" />
+        <img src="assets/fish-6.png" alt="" style="--fx:8;--fy:-1.4" />
+        <img src="assets/fish-5.png" alt="" style="--fx:11;--fy:1.2" />
+      </div>
+    </div>
+
+    <!-- Laid over the painting (same size and place), so things line up with
+         it: the swaying seaweed, and the two pearls that glow and twinkle
+         (point at one or tap it). -->
+    <div class="reef__art" aria-hidden="true">
+      <!-- The seaweed, from the Procreate file's own layers (8 clumps, and 2 vines
+           hanging off the arch); the painting has none of its own now. Each
+           sways from where it grows (--oy, % down the piece; the vines from the
+           top, where they hang). weed-front = the bits that sit in front of the
+           seaweed in the drawing (shells, coral, moss on the stone), kept still. -->
+      <img class="weed" src="assets/weed/weed-1.webp" alt="" style="--l:0.0;--t:8.241;--w:9.675;--oy:97.7;--sw:6.2s;--sd:-1.4s;--amp:2.4deg" />
+      <img class="weed" src="assets/weed/weed-2.webp" alt="" style="--l:19.826;--t:23.179;--w:3.846;--oy:95.9;--sw:5.0s;--sd:-3.1s;--amp:3.0deg" />
+      <img class="weed" src="assets/weed/weed-3.webp" alt="" style="--l:6.106;--t:48.492;--w:11.102;--oy:98.0;--sw:6.8s;--sd:-0.6s;--amp:2.6deg" />
+      <img class="weed" src="assets/weed/weed-4.webp" alt="" style="--l:8.128;--t:52.318;--w:10.071;--oy:98.0;--sw:5.6s;--sd:-4.2s;--amp:2.8deg" />
+      <img class="weed" src="assets/weed/weed-5.webp" alt="" style="--l:2.974;--t:70.64;--w:10.071;--oy:97.8;--sw:5.8s;--sd:-2.2s;--amp:3.0deg" />
+      <img class="weed" src="assets/weed/weed-6.webp" alt="" style="--l:14.195;--t:79.029;--w:10.071;--oy:96.9;--sw:5.2s;--sd:-4.0s;--amp:3.2deg" />
+      <img class="weed" src="assets/weed/weed-7.webp" alt="" style="--l:63.164;--t:71.67;--w:9.952;--oy:97.7;--sw:6.5s;--sd:-2.7s;--amp:2.8deg" />
+      <img class="weed" src="assets/weed/weed-8.webp" alt="" style="--l:88.818;--t:37.601;--w:10.706;--oy:97.7;--sw:7.1s;--sd:-5.2s;--amp:2.5deg" />
+      <img class="weed" src="assets/weed/vine-1.webp" alt="" style="--l:3.965;--t:25.313;--w:3.569;--oy:2.9;--sw:4.6s;--sd:-1.9s;--amp:3.2deg" />
+      <img class="weed" src="assets/weed/vine-2.webp" alt="" style="--l:19.944;--t:31.567;--w:3.807;--oy:3.4;--sw:5.3s;--sd:-3.6s;--amp:3.0deg" />
+      <img class="weed-front" src="assets/weed/front.webp" alt="" style="--l:0.0;--t:23.841;--w:98.255" />
+      <span class="pearl" style="--x:72.06;--y:85.86;--pt:3.6s;--pd:-1.2s"></span>
+      <span class="pearl" style="--x:17.08;--y:97.43;--pt:4.4s;--pd:-2.9s"></span>
+    </div>
+
+    <!-- Twilight from the surface: soft light shafts and drifting specks
+         (script.js adds the specks), behind the questions. -->
+    <div class="reef__light" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="reef__motes" aria-hidden="true"></div>
+    <!-- the reef half of the bubbles rising up into the Sponsors sea -->
+    <div class="reef-rise reef-rise--reef" aria-hidden="true"></div>
+
+    <div class="faq">
+      <!-- The dashed line through the numbers (script.js draws it).
+           #faq-path-mask is only used while the questions first appear, to
+           draw the line along its length. -->
+      <svg class="faq__path" aria-hidden="true">
+        <defs>
+          <mask id="faq-path-mask" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="12000">
+            <path class="faq__path-reveal" d="" />
+          </mask>
+        </defs>
+        <path class="faq__line" d="" />
+      </svg>
+      <div class="faq__bear" aria-hidden="true">
+        <span class="faq__pool"></span>
+        <img src="assets/faq-bear.webp" alt="" />
+        <span class="faq__glow"></span>
+      </div>
+
+      <!-- To add a question, copy one <li> and give its answer a new id
+           (faq-a6, faq-a7...) in both aria-controls and id. Numbers are
+           added automatically. -->
+      <ol class="faq__list">
+        <li class="faq__item">
+          <h3><button class="faq__q" type="button" aria-expanded="false" aria-controls="faq-a1">Who can participate?</button></h3>
+          <div class="faq__a" id="faq-a1" role="region"><div class="faq__panel"><p>Answer goes here.</p></div></div>
+        </li>
+        <li class="faq__item">
+          <h3><button class="faq__q" type="button" aria-expanded="false" aria-controls="faq-a2">Do I need a team?</button></h3>
+          <div class="faq__a" id="faq-a2" role="region"><div class="faq__panel"><p>Answer goes here.</p></div></div>
+        </li>
+        <li class="faq__item">
+          <h3><button class="faq__q" type="button" aria-expanded="false" aria-controls="faq-a3">How much does it cost?</button></h3>
+          <div class="faq__a" id="faq-a3" role="region"><div class="faq__panel"><p>Answer goes here.</p></div></div>
+        </li>
+        <li class="faq__item">
+          <h3><button class="faq__q" type="button" aria-expanded="false" aria-controls="faq-a4">Question goes here?</button></h3>
+          <div class="faq__a" id="faq-a4" role="region"><div class="faq__panel"><p>Answer goes here.</p></div></div>
+        </li>
+        <li class="faq__item">
+          <h3><button class="faq__q" type="button" aria-expanded="false" aria-controls="faq-a5">Question goes here?</button></h3>
+          <div class="faq__a" id="faq-a5" role="region"><div class="faq__panel"><p>Answer goes here.</p></div></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+  </template>
   </main>
 
   <footer class="footer">
+    <!-- filled in by script.js from the data-soon sections; hidden when none are left -->
+    <div class="soon-list" hidden>
+      <p class="soon-list__title">Coming soon</p>
+      <ul class="soon-list__items"></ul>
+    </div>
     <p>DevFest 2027</p>
   </footer>
+  <!-- "X is coming soon" note (script.js, "Coming soon") -->
+  <div class="soon-toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>
