@@ -430,6 +430,7 @@ details {
 }
 summary { cursor: pointer; font: 700 1.5rem var(--font-hand); }
 details p { margin: .6rem 0 0; }
+#faq a { color: var(--glow); }
 
 
 /* ===================== SPEAKERS & JUDGES (subway) ===================== */
