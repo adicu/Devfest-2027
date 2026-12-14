@@ -11,15 +11,16 @@
   <!-- Alice: the one typeface of the hero, About and the footer (it matches the drawing's lettering) -->
   <link href="https://fonts.googleapis.com/css2?family=Alice&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Hero intro (script.js, "Hero intro"): on a first visit, hide the finished
-       drawing before the first paint so it can paint itself in. Add ?intro to
-       the URL to watch it again. Never with reduced motion; a timer removes the
-       class if anything goes wrong. -->
+  <!-- Hero intro (script.js, "Hero intro"): on every load of the page, hide the
+       finished drawing before the first paint so it can paint itself in. Not
+       when the link goes to a section (#about...), unless the URL has ?intro;
+       never with reduced motion; a timer removes the class if anything goes
+       wrong. -->
   <script>
     (function () { try {
       var d = document.documentElement, force = /[?&]intro\b/.test(location.search);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (!force && (localStorage.getItem("devfest-intro-seen") || location.hash)) return;
+      if (!force && location.hash) return;
       d.classList.add("intro-on");
       setTimeout(function () { d.classList.remove("intro-on"); }, 9000);
     } catch (e) {} })();

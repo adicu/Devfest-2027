@@ -2284,7 +2284,6 @@
   const anchor = stage && stage.querySelector(".hotspots");
   const end = () => root.classList.remove("intro-on", "intro-sky");
   if (!stage || !blimp || !anchor || window.scrollY > 40) { end(); return; }
-  try { localStorage.setItem("devfest-intro-seen", "1"); } catch (e) {}
 
   const DIR = "assets/hero/";
   // label positions, % of the art (left, top, width, height), left to right
