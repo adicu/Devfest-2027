@@ -67,19 +67,247 @@
 
   <!-- ============ CONTENT SECTIONS (fill these in!) ============ -->
   <main>
-  <div class="content content--top">
 
-    <section id="about" class="section">
-      <h2>About</h2>
-      <p>DevFest is Columbia's annual hackathon, hosted by App Development Initiative, and it's back for 2027! Join hundreds of student builders from across the country for three action-packed days of hands-on workshops, non-stop hacking and high-stakes judging. Bring an idea, find your team and build something amazing in the heart of New York City!</p>
-      <div class="btn-row">
-        <button class="btn" type="button" disabled>Apply now</button>
-        <a class="btn" href="https://columbia-devfest-2027.devpost.com/" target="_blank" rel="noopener">Devpost</a>
-        <a class="btn" href="https://discord.gg/VTb3XV5FQ" target="_blank" rel="noopener">Discord</a>
-        <button class="btn" type="button" disabled>Schedule and Info Packet</button>
+  <!-- ============ ABOUT: under the water ============ -->
+  <!-- Layout: your background drawing (pale blue paper with the swirl) as
+       the water; on the left a little mossy rock island floating in the
+       water with Roaree lounging on top, and the stat bubbles he blows drifting up into
+       the open water; on the right a message in a bottle (one scroll with
+       both messages and the FAQ link); a turtle swimming behind it all.
+       Everything sits in its place; nothing flies in. Wide screens: the
+       scene holds still on screen for a short stretch of scrolling (so you
+       stay on it a moment), then scrolls on with the page. The only reveal: once the bottle is well into view it uncorks and
+       its scroll unrolls and writes itself in ("Who is ADI?", then "About
+       DevFest"; on a timer, so you can stop and read). Below the scene is a
+       stretch of open water where it darkens into Tracks (script.js, "About
+       scene").
+       Wide screens: side by side (Roaree left, the letter right). Phones /
+       short windows / reduced motion: one column (Roaree on his rock, the
+       bubbles, then the scroll).
+       Nothing sits in a grid: Roaree, the bottle, the scroll and the bubbles
+       float where they are and drift.
+       Three stacked layers, back to front: .about__stage (your background,
+       pencil sparkles, rising bubbles, the turtle), .about__content (Roaree's
+       island, the bottle + scroll, stats), .about__fore (darkening, the fade
+       into Tracks, paper grain).
+       Interactive: click the bottle for bubbles; pop any bubble (stat bubbles blow back
+       up and lean away from the cursor); click the open water to blow
+       bubbles; click Roaree or the turtle (script.js, "Bubble play"). -->
+  <section id="about" class="about" aria-label="About">
+
+    <div class="about__stage" aria-hidden="true">
+      <!-- your background drawing: pale blue paper with the swirl -->
+      <div class="about__bg"></div>
+      <!-- soft light coming down from the surface, slowly shimmering -->
+      <div class="about__rays">
+        <span style="--x:12%;--w:7vw;--o:.55;--t:9s;--d:-3s"></span>
+        <span style="--x:27%;--w:11vw;--o:.72;--t:11s;--d:-7s"></span>
+        <span style="--x:47%;--w:6vw;--o:.48;--t:8s;--d:-1s"></span>
+        <span style="--x:62%;--w:12vw;--o:.65;--t:12s;--d:-5s"></span>
+        <span style="--x:84%;--w:8vw;--o:.52;--t:10s;--d:-8s"></span>
       </div>
-    </section>
+      <!-- little pencil sparkles and bubbles, like the ones around the
+           hero's buildings; they twinkle (x / y = where, % of the screen) -->
+      <svg class="about__doodles">
+        <defs>
+          <g id="doodle-a"><circle cx="5" cy="15" r="3.2" /><path d="M11 3L8 11M15.5 5L12.5 13" /></g>
+          <g id="doodle-b"><path d="M7 1V13M1 7H13" /><circle cx="17" cy="15" r="2.4" /></g>
+          <g id="doodle-c"><path d="M3 12L6 3M7.5 13L10.5 4" /><circle cx="15" cy="13" r="2.6" /></g>
+        </defs>
+        <use href="#doodle-a" x="9%" y="17%" style="--t: 3.4s; --d: -1s" />
+        <use href="#doodle-c" x="27%" y="8%" style="--t: 4.2s; --d: -3s" />
+        <use href="#doodle-b" x="43%" y="29%" style="--t: 3.8s; --d: -2s" />
+        <use href="#doodle-a" x="36%" y="57%" style="--t: 4.6s; --d: -.5s" />
+        <use href="#doodle-c" x="46%" y="84%" style="--t: 3.6s; --d: -2.5s" />
+        <use href="#doodle-b" x="94%" y="12%" style="--t: 4s; --d: -1.5s" />
+        <use href="#doodle-a" x="90%" y="66%" style="--t: 3.2s; --d: -3.2s" />
+        <use href="#doodle-c" x="66%" y="5%" style="--t: 4.4s; --d: -.8s" />
+      </svg>
+      <div class="about__rising"></div>
+      <!-- the turtle (your Procreate layers, stacked like the drawing): cruises
+           slowly along the bottom, under the letter and the bubbles, then
+           back again farther off; click it for a spin.
+           Each part: left/top/width = % of the whole turtle, --o = its joint -->
+      <div class="turtle">
+        <div class="turtle__lane">
+          <div class="turtle__body">
+            <img class="turtle__part turtle__fin turtle__fin--back-far" src="assets/turtle-fin-back-far.webp" alt="" style="left:0%;top:70.87%;width:21.20%;--o:94.7% 6.8%" />
+            <img class="turtle__part turtle__fin turtle__fin--back" src="assets/turtle-fin-back.webp" alt="" style="left:7.04%;top:77.81%;width:21.28%;--o:94.4% 6.3%" />
+            <img class="turtle__part turtle__fin turtle__fin--front-far" src="assets/turtle-fin-front-far.webp" alt="" style="left:76.32%;top:32.53%;width:20.24%;--o:7.5% 11.5%" />
+            <img class="turtle__part turtle__head" src="assets/turtle-head.webp" alt="" style="left:50.08%;top:0%;width:49.92%;--o:38% 72.6%" />
+            <img class="turtle__part turtle__fin turtle__fin--front" src="assets/turtle-fin-front.webp" alt="" style="left:61.52%;top:40.86%;width:16.48%;--o:83.5% 4.9%" />
+            <img class="turtle__part turtle__shell" src="assets/turtle-shell.webp" alt="" style="left:2.08%;top:23.58%;width:72.16%" />
+          </div>
+        </div>
+      </div>
+      <div class="about__fade about__fade--top"></div>
+    </div>
 
+    <div class="about__fore" aria-hidden="true">
+      <div class="about__darken"></div>
+      <div class="about__fade about__fade--bottom"></div>
+      <div class="about__fx"></div>
+      <!-- the hero's paper grain, over the whole scene (lifted from the
+           hero drawing itself), so everything reads as one painting -->
+      <div class="about__grain"></div>
+    </div>
+
+    <!-- .about__hold: the scene holds still while you scroll through it (a
+         short pause, nothing moves in), then scrolls on with the page -->
+    <div class="about__hold">
+    <div class="about__content">
+      <!-- Roaree's floating rock: your drawing (its layers cut out of the
+           white and put back together): the rock with its mossy top and
+           the moss tufts along the back (assets/about-rock.webp), and the
+           six little rocks floating around it (assets/about-pebbles.webp,
+           all six in one picture; each <svg> below shows just one). Roaree
+           lies on the moss in front of the tufts, with a soft moss-green
+           shadow under him. He has a thin pencil outline (drawn into
+           assets/roaree.webp) in a darker shade of each part's own colour,
+           like the lines on the rock, so he stands out from the water. The rock and Roaree bob together (.den__float);
+           each little rock drifts on its own beat (.den__pebble). It all
+           stays put on the page.
+           The SVG is 600 x 1000 units; the art inside is placed in your
+           drawing's own pixels (its 2000 x 1379 canvas), scaled by .74.
+           The lower part of the rock fades a little into the water
+           (.den__haze, the rock's own shape filled with a water-coloured
+           gradient), so it sits in the water rather than on top of it. -->
+      <div class="about__den">
+        <svg class="about__den-art" viewBox="0 0 600 1000" preserveAspectRatio="xMinYMid meet">
+          <defs>
+            <radialGradient id="den-shadow">
+              <stop offset="0" stop-color="#4c7d4f" stop-opacity=".42" />
+              <stop offset=".55" stop-color="#4c7d4f" stop-opacity=".18" />
+              <stop offset="1" stop-color="#4c7d4f" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="den-haze-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset=".18" stop-color="#d4ecf7" stop-opacity="0" />
+              <stop offset=".6" stop-color="#d4ecf7" stop-opacity=".16" />
+              <stop offset="1" stop-color="#cbe7f5" stop-opacity=".55" />
+            </linearGradient>
+            <mask id="den-rock-shape" style="mask-type: alpha">
+              <image href="assets/about-rock.webp" x="66" y="602" width="732" height="532" />
+            </mask>
+          </defs>
+          <g transform="translate(-15 50) scale(.74)">
+            <!-- the little rocks: --t how long one bob takes, --dl where it
+                 starts, --a / --ax how far it drifts (bigger = slower, less) -->
+            <g class="den__pebble" style="--t:8.5s;--dl:-2s;--a:-12px;--ax:3px"><svg x="27" y="962" width="203" height="176" viewBox="27 962 203 176"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:6.5s;--dl:-5s;--a:-16px;--ax:-3px"><svg x="245" y="1071" width="97" height="106" viewBox="245 1071 97 106"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:5s;--dl:-1s;--a:-18px;--ax:2px;opacity:.8"><svg x="232" y="1029" width="41" height="42" viewBox="232 1029 41 42"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:7s;--dl:-3.5s;--a:-14px;--ax:-2px"><svg x="648" y="1006" width="87" height="74" viewBox="648 1006 87 74"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:5.5s;--dl:-.5s;--a:-18px;--ax:3px;opacity:.85"><svg x="604" y="1059" width="41" height="59" viewBox="604 1059 41 59"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__pebble" style="--t:4.6s;--dl:-2.6s;--a:-20px;--ax:-3px;opacity:.75"><svg x="659" y="1088" width="35" height="28" viewBox="659 1088 35 28"><image href="assets/about-pebbles.webp" x="20" y="954" width="720" height="230" /></svg></g>
+            <g class="den__float">
+              <image class="den__rock" href="assets/about-rock.webp" x="66" y="602" width="732" height="532" />
+              <rect class="den__haze" x="66" y="602" width="732" height="532" fill="url(#den-haze-fill)" mask="url(#den-rock-shape)" />
+              <ellipse class="den__shadow" cx="380" cy="716" rx="205" ry="17" fill="url(#den-shadow)" />
+              <image class="about__roaree" href="assets/roaree.webp" x="140" y="417" width="583" height="310" role="img" aria-label="Roaree, the Columbia lion, as a mermaid lying on a little floating mossy rock" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- The message in a bottle: your bottle's shape and red bow, repainted
+           as glass in the hero's style (made by a script, all on your
+           drawing's 239 x 640 canvas so the layers line up): the far wall of
+           the glass (bottle-back.svg), the rolled letter tied with your bow
+           (bottle-note.svg), the cork (bottle-cork.svg), and the near wall
+           with its tint, thick edges, lip and reflections (bottle-glass.svg).
+           It lies tilted (--tilt) with the mouth toward the scroll; the cork
+           pops out when it opens. The open scroll is drawn in CSS. One scroll holds both
+           messages: "Who is ADI?" and "About DevFest". Once it's well into
+           view the rolled note slides up and away inside the glass, the
+           scroll slides out of the mouth and unrolls, then sways in the
+           current (scroll back up past it and it rolls back in).
+           Once it's out, the letter writes itself in on a short timer (not
+           the scroll position), so you can just stop and read.
+           data-from / data-to = the order the lines write in (their windows
+           are spread over that timer; script.js, "the letter writes itself
+           in"). -->
+      <div class="about__card about__message">
+        <!-- rough paper edges for the letter (and softer ones for its curls) -->
+        <svg class="about__defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="about-rough" x="-3%" y="-3%" width="106%" height="106%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" seed="9" />
+              <feDisplacementMap in="SourceGraphic" scale="12" />
+            </filter>
+            <filter id="about-rough-soft" x="-3%" y="-30%" width="106%" height="160%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="9" />
+              <feDisplacementMap in="SourceGraphic" scale="3" />
+            </filter>
+          </defs>
+        </svg>
+
+        <div class="bottle" aria-hidden="true">
+          <div class="bottle__art">
+            <img class="bottle__back" src="assets/bottle-back.svg" alt="" />
+            <img class="bottle__note" src="assets/bottle-note.svg" alt="" />
+            <img class="bottle__cork" src="assets/bottle-cork.svg" alt="" />
+            <img class="bottle__glass" src="assets/bottle-glass.svg" alt="" />
+          </div>
+        </div>
+
+        <article class="scroll" aria-label="About ADI and DevFest">
+          <span class="scroll__roll scroll__roll--top" aria-hidden="true"></span>
+          <div class="scroll__paper">
+            <div class="scroll__content">
+              <h2 class="scroll__title" data-split="chars" data-from=".12" data-to=".18">Who is ADI?</h2>
+              <p data-split="words" data-from=".15" data-to=".30">ADI is the App Development Initiative, Columbia's largest tech community. We run workshops, talks, labs, and the hackathon you're looking at right now, all built by students for students.</p>
+              <h2 class="scroll__title" data-split="chars" data-from=".35" data-to=".41">About DevFest</h2>
+              <p data-split="words" data-from=".39" data-to=".56">DevFest is Columbia's annual hackathon, hosted by App Development Initiative, and it's back for 2027! Join hundreds of student builders from across the country for three action-packed days of hands-on workshops, non-stop hacking and high-stakes judging. Bring an idea, find your team and build something amazing in the heart of New York City!</p>
+              <div class="scroll__actions" data-from=".56" data-to=".62">
+                <!-- the links, as little watercolor washes with a pencil edge
+                     (Apply now in Roaree's peach, the others in bubble aqua),
+                     then the FAQ link. A button with no href yet shows as a
+                     dashed pencil outline instead ("coming soon"). -->
+                <div class="scroll__buttons">
+                  <a class="letter-btn letter-btn--main" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.9 18.3zM14 6.8l3.2 3.2"/></svg>Apply now</a>
+                  <a class="letter-btn" href="https://columbia-devfest-2027.devpost.com" target="_blank" rel="noopener" aria-label="Devpost (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7.6 4.4v8.8L12 20.8l-7.6-4.4V7.6zM10 8.6v6.8h1.6a3.4 3.4 0 0 0 0-6.8z"/></svg>Devpost</a>
+                  <a class="letter-btn" href="https://discord.com/invite/VTb3XV5FQ" target="_blank" rel="noopener" aria-label="Discord (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5h12a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-6.2L8 19.8v-2.8H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM9.3 11.2v.1M14.7 11.2v.1"/></svg>Discord</a>
+                  <a class="scroll__link" href="#faq">Got questions? See the FAQ</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="scroll__roll scroll__roll--bottom" aria-hidden="true"></span>
+        </article>
+      </div>
+
+      <!-- Stat bubbles: the bubbles Roaree has blown, floating in the open
+           water around him (over the rock and between the rock and the
+           scroll, never overlapping); they sway gently. --x / --y = where
+           each one sits (% of the screen), --px / --py = the same on phones
+           (% of the bubble area there), --k = its size. The sr-only line is
+           what screen readers hear. -->
+      <ul class="about__stats">
+        <li class="stat" style="--x:12;--y:16;--px:28;--py:18;--k:1.1">
+          <span class="sr-only">500+ registered hackers</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">500+</span><span class="stat__small">Registered Hackers</span></span>
+        </li>
+        <li class="stat" style="--x:27.5;--y:10.5;--px:70;--py:12;--k:.95">
+          <span class="sr-only">24.5% first-time hackers</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">24.5%</span><span class="stat__small">First-Time Hackers</span></span>
+        </li>
+        <li class="stat" style="--x:39;--y:26;--px:52;--py:44;--k:1">
+          <span class="sr-only">24 hours of hacking</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">24</span><span class="stat__small">Hours of Hacking</span></span>
+        </li>
+        <li class="stat" style="--x:43.5;--y:49;--px:22;--py:62;--k:.85">
+          <span class="sr-only">3 days of DevFest</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__big">3</span><span class="stat__small">Days of DevFest</span></span>
+        </li>
+        <li class="stat" style="--x:42;--y:73;--px:72;--py:76;--k:.9">
+          <span class="sr-only">Teams of 1 to 4</span>
+          <span class="stat__bubble" aria-hidden="true"><span class="stat__small">Teams of</span><span class="stat__big">1&ndash;4</span></span>
+        </li>
+      </ul>
+    </div>
+    </div>
+  </section>
+
+  <div class="content content--top">
     <section id="tracks" class="section">
       <h2>Tracks</h2>
       <div class="cards">

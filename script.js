@@ -1187,3 +1187,388 @@
   window.addEventListener("resize", () => { onScroll(); layoutBubbles(); requestBubbles(); });
   update();
 })();
+
+// ---------- About scene ----------
+// Its own block, so a problem here can't stop anything else on the page.
+// Everything sits in its place (nothing flies in); wide, the scene holds
+// still on screen for a short stretch of scrolling, then scrolls on:
+// Roaree on his rock, the little rocks, the stat bubbles and the message in
+// a bottle are simply there, with only their gentle idle loops (CSS). The
+// one thing that happens: once the scroll is well into view, the bottle
+// uncorks, the scroll slides out and unrolls, and the letter writes itself
+// in (on a short timer; see "the letter writes itself in"); it rolls back
+// in once it's below the window again.
+// Wide screens show the scene side by side (Roaree left, the letter right);
+// phones and short windows stack it in one column (flowQuery).
+// p = how far you are through #about after its top reaches the top of the
+// window (0) until its bottom reaches the bottom (1): the water drifts a
+// little (parallax) the whole way, so scrolling still feels alive while the
+// scene holds; then over the open water below the scene it darkens and the
+// bottom fades into Tracks (--end).
+// Reduced motion: the scroll is simply open and the letter written.
+(() => {
+  const about = document.querySelector(".about");
+  if (!about) return;
+  const flowQuery = window.matchMedia("(max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (prefers-reduced-motion: reduce)");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const seg = (v, a, b) => clamp01((v - a) / (b - a));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  let seed = 20270206;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // ----- generated bubbles (same pattern every visit) -----
+  const rising = about.querySelector(".about__rising");
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement("span");
+    b.className = "about-rise";
+    const t = 12 + rand() * 10;
+    b.style.cssText = `--x:${((i / 14) * 100 + rand() * 5).toFixed(1)};--s:${Math.round(14 + rand() * 40)};` +
+      `--t:${t.toFixed(1)}s;--d:-${(rand() * t).toFixed(1)}s;--w:${Math.round(8 + rand() * 18)}px`;
+    rising.appendChild(b);
+  }
+
+  // ----- split text into letters / words -----
+  // Screen readers get the plain text (sr-only); the animated copy is hidden.
+  const splits = [];
+  about.querySelectorAll("[data-split]").forEach((el) => {
+    const mode = el.dataset.split, text = el.textContent.trim();
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = text;
+    const vis = document.createElement("span");
+    vis.setAttribute("aria-hidden", "true");
+    const units = [];
+    const add = (str, cls) => {
+      const s = document.createElement("span");
+      s.className = "split-unit " + cls;
+      s.textContent = str;
+      s._r = (rand() - .5) * 50;               // letters wobble in at an angle
+      units.push(s);
+      vis.appendChild(s);
+    };
+    if (mode === "chars") {
+      for (const ch of text) ch === " " ? vis.append(" ") : add(ch, "split-char");
+    } else {
+      text.split(/\s+/).forEach((w, i) => { if (i) vis.append(" "); add(w, "split-word"); });
+    }
+    el.textContent = "";
+    el.append(sr, vis);
+    splits.push({ el, mode, units, from: +el.dataset.from, to: +el.dataset.to });
+  });
+
+  const card = about.querySelector(".about__card");
+  const hold = about.querySelector(".about__hold");
+  const scroll = about.querySelector(".scroll");
+  const bottle = about.querySelector(".bottle");
+  const roaree = about.querySelector(".about__roaree");
+  // things that fade in with the letter: the FAQ link
+  const pieces = [...about.querySelectorAll(".scroll__actions")].map((el) => ({
+    el, from: +el.dataset.from, to: +el.dataset.to, kind: "fade",
+  }));
+
+  let wide = !flowQuery.matches;     // the side-by-side scene (else one column)
+
+  // the message in a bottle: opens once it's well into view (the note slides
+  // away inside the glass, the scroll slides out of the mouth and unrolls;
+  // the steps are CSS transitions) and rolls back in once it's below the
+  // window. Click the bottle for bubbles.
+  const mouthOf = (b) => {
+    // the mouth is at the top of the upright drawing (47.7% of its height
+    // above the centre), turned by --tilt around the bottle's centre
+    const art = b.querySelector(".bottle__art") || b;
+    const r = b.getBoundingClientRect();
+    const t = (parseFloat(getComputedStyle(b).getPropertyValue("--tilt")) || 0) * Math.PI / 180;
+    const m = art.offsetHeight * .477;
+    return [r.left + r.width / 2 + m * Math.sin(t), r.top + r.height / 2 - m * Math.cos(t)];
+  };
+  let isOpen = false;
+  function setOpen(open) {
+    if (open === isOpen) return;
+    isOpen = open;
+    scroll.classList.toggle("is-open", open);
+    bottle.classList.toggle("is-open", open);
+    if (open) { const [x, y] = mouthOf(bottle); blowAt(x, y, 6); }   // pop!
+    setLetter(open);
+  }
+
+  // ----- the letter writes itself in -----
+  // Once the scroll is out and unrolling, its lines write in on their own,
+  // on a short timer instead of the scroll position, so you can just stop
+  // and read. The clock runs 0 -> 1 over WRITE ms (after a short wait for
+  // the unroll) and the lines' data-from / data-to windows (.12-.62) are
+  // spread over it, so they still come in order: "Who is ADI?", its words,
+  // "About DevFest", its words, the FAQ link. Rolled back up, the words fade
+  // out quickly.
+  const WRITE = 2800;
+  let letter = 0, letterGoal = 0, letterStart = 0, letterRaf = 0, letterLast = 0;
+  function drawLetter() {
+    const lp = reduceMotion.matches ? 1 : .12 + .5 * letter;
+    for (const s of splits) {
+      const t = seg(lp, s.from, s.to), n = s.units.length, w = s.mode === "chars" ? 3 : 6;
+      s.units.forEach((u, i) => setUnit(u, clamp01((t * (n + w) - i) / w), s.mode));
+    }
+    for (const pc of pieces) {
+      if (pc.kind !== "fade") continue;
+      const t = seg(lp, pc.from, pc.to);
+      pc.el.style.opacity = t;
+      pc.el.style.transform = t < 1 ? `translateY(${((1 - t) * 1.2).toFixed(2)}em)` : "";
+      pc.el.style.pointerEvents = t < .5 ? "none" : "";
+    }
+  }
+  function tickLetter(now) {
+    const dt = letterLast ? now - letterLast : 0;
+    letterLast = now;
+    if (letterGoal) { if (now >= letterStart) letter = Math.min(1, letter + dt / WRITE); }
+    else letter = Math.max(0, letter - dt / 400);
+    drawLetter();
+    letterRaf = letter !== letterGoal ? requestAnimationFrame(tickLetter) : 0;
+    if (!letterRaf) letterLast = 0;
+  }
+  function setLetter(open) {
+    letterGoal = open ? 1 : 0;
+    // wait for the unroll to start (wide, it first slides out of the bottle)
+    if (open) letterStart = performance.now() + (wide ? 1050 : 300);
+    if (!letterRaf) { letterLast = 0; letterRaf = requestAnimationFrame(tickLetter); }
+  }
+
+  // wide: if the open scroll wouldn't fit under the top of the window
+  // (narrower windows), shrink the card's font-size a little (all of its
+  // sizes are in em); never below 12px
+  // The open letter has to end above the turtle's lane along the bottom (so
+  // it never swims behind the paper); if it would not, the letter's type
+  // is scaled down a little until it does.
+  const turtleEl = document.querySelector(".turtle");
+  function fitCard() {
+    card.style.fontSize = "";
+    if (!wide) return;
+    const vh = window.innerHeight;
+    // the turtle's highest point: bottom 3vh, rising 1.6vh, bobbing 6px
+    const floor = turtleEl ? vh * (.97 - .016 - .015) - turtleEl.offsetHeight - 6 : vh * .96;
+    // (the text rewraps as it shrinks, so search for the largest size that fits)
+    const fits = () => card.offsetTop + scroll.offsetTop + scroll.offsetHeight + parseFloat(getComputedStyle(card).fontSize) <= floor;
+    if (fits()) return;
+    let lo = 12, hi = parseFloat(getComputedStyle(card).fontSize);
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      card.style.fontSize = mid.toFixed(2) + "px";
+      if (fits()) lo = mid; else hi = mid;
+    }
+    card.style.fontSize = lo.toFixed(2) + "px";
+  }
+
+  // Roaree's rock: all of the drawing, fitted to the screen height, when
+  // wide; on phones just the rock, its little rocks and Roaree, centred
+  // (x -28..604, y 350..940; the same 600 / 560 shape as the box in
+  // styles.css)
+  const denArt = about.querySelector(".about__den-art");
+  const fitDen = () => {
+    if (!denArt) return;
+    denArt.setAttribute("viewBox", wide ? "0 0 600 1000" : "-28 350 632 590");
+    denArt.setAttribute("preserveAspectRatio", wide ? "xMinYMid meet" : "xMinYMin slice");
+  };
+  fitDen();
+
+  function setUnit(u, t, mode) {
+    const q = Math.round(t * 40) / 40;            // skip tiny changes
+    if (u._q === q) return;
+    u._q = q;
+    if (q >= 1) { u.style.cssText = ""; return; }
+    u.style.opacity = q;
+    if (mode === "chars") {
+      u.style.transform = `translateY(${((1 - q) * .6).toFixed(3)}em) scale(${(.85 + .15 * q).toFixed(3)})`;
+    } else {
+      u.style.transform = `translateY(${((1 - q) * .55).toFixed(3)}em)`;
+      u.style.filter = q > 0 ? `blur(${((1 - q) * 4).toFixed(1)}px)` : "";
+    }
+  }
+
+  function update() {
+    ticking = false;
+    const vh = window.innerHeight;
+    const r = about.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > vh + 50) return;   // off screen: nothing to do
+    const total = Math.max(1, about.offsetHeight - vh);
+    const p = clamp01(-r.top / total);
+    // wide: the scene holds still first (.about__hold), then the open water
+    // below it darkens into Tracks; in one column it's just the end of the
+    // long page
+    const held = wide ? clamp01((hold.offsetHeight - vh) / total) : 0;
+    const end = wide ? smooth(seg(p, held + .15 * (1 - held), 1)) : seg(p, .9, 1);
+    about.style.setProperty("--p", p.toFixed(4));
+    about.style.setProperty("--end", end.toFixed(4));
+
+    // the letter's words + FAQ link (on their own timer; see setLetter)
+    drawLetter();
+    if (reduceMotion.matches) return;
+
+    // the scroll unrolls and writes itself in once it's well into view
+    // (and rolls back in once it's below the window again)
+    const st = scroll.getBoundingClientRect().top;
+    if (st < vh * .78) setOpen(true);
+    else if (st > vh) setOpen(false);
+  }
+
+  // ----- Bubble play -----
+  // Click a rising bubble to pop it:
+  // a ring + droplets, and it comes back a few seconds later. Stat bubbles
+  // pop too (the words hang in the water) and blow back up with a jelly
+  // bounce; they also lean away from the mouse. Click the open water to blow
+  // a few bubbles from that spot; click Roaree and he wiggles and blows some.
+  // Effects live in .about__fx (in the sticky front layer).
+  const fx = about.querySelector(".about__fx");
+  const fore = about.querySelector(".about__fore");
+  const make = (cls) => { const d = document.createElement("i"); d.className = cls; return d; };
+
+  function popAt(cx, cy, size) {
+    const r = fore.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const ring = make("fx-ring");
+    ring.style.width = ring.style.height = size + "px";
+    fx.appendChild(ring);
+    const at = `translate(${x - size / 2}px, ${y - size / 2}px)`;
+    ring.animate([{ transform: at + " scale(.7)", opacity: 1 }, { transform: at + " scale(1.5)", opacity: 0 }],
+      { duration: 380, easing: "ease-out" }).onfinish = () => ring.remove();
+    if (reduceMotion.matches) return;
+    const n = 7 + Math.round(size / 40);
+    for (let i = 0; i < n; i++) {
+      const d = make("fx-drop");
+      fx.appendChild(d);
+      const a = (i / n) * Math.PI * 2 + Math.random() * .5, dist = size * (.45 + Math.random() * .5), s = .5 + Math.random() * .9;
+      d.animate([
+        { transform: `translate(${x}px, ${y}px) scale(${s})`, opacity: 1 },
+        { transform: `translate(${x + Math.cos(a) * dist}px, ${y + Math.sin(a) * dist + 14}px) scale(${s * .3})`, opacity: 0 },
+      ], { duration: 420 + Math.random() * 260, easing: "cubic-bezier(.2, .8, .4, 1)" }).onfinish = () => d.remove();
+    }
+  }
+
+  function blowAt(cx, cy, count) {
+    if (reduceMotion.matches || fx.childElementCount > 150) return;
+    const r = fore.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    for (let i = 0; i < count; i++) {
+      const b = make("fx-bubble"), s = 10 + Math.random() * 26;
+      b.style.width = s + "px";
+      fx.appendChild(b);
+      const rise = 160 + Math.random() * 260, drift = (Math.random() - .5) * 80;
+      const x0 = x - s / 2 + (Math.random() - .5) * 16, y0 = y - s / 2;
+      b.animate([
+        { transform: `translate(${x0}px, ${y0}px) scale(.3)`, opacity: 0 },
+        { transform: `translate(${x0 + drift * .3}px, ${y0 - rise * .2}px) scale(1)`, opacity: .95, offset: .15 },
+        { transform: `translate(${x0 - drift * .4}px, ${y0 - rise * .6}px) scale(1)`, opacity: .9, offset: .6 },
+        { transform: `translate(${x0 + drift}px, ${y0 - rise}px) scale(1.05)`, opacity: 0 },
+      ], { duration: 1600 + Math.random() * 1400, delay: i * 90, easing: "ease-out", fill: "backwards" }).onfinish = () => b.remove();
+    }
+  }
+
+  function popBubble(el, backAfter) {
+    const r = el.getBoundingClientRect();
+    popAt(r.left + r.width / 2, r.top + r.height / 2, r.width);
+    el.classList.remove("is-back");
+    el.classList.add("is-popped");
+    setTimeout(() => {
+      el.classList.add("is-back");
+      el.classList.remove("is-popped");
+      setTimeout(() => el.classList.remove("is-back"), 700);
+    }, backAfter);
+  }
+
+  function popStat(b) {
+    if (b.classList.contains("is-burst")) return;
+    const r = b.getBoundingClientRect();
+    popAt(r.left + r.width / 2, r.top + r.height / 2, r.width * .9);
+    b.classList.remove("is-reform");
+    b.classList.add("is-burst");
+    setTimeout(() => {
+      b.classList.remove("is-burst");
+      void b.offsetWidth;                        // restart the reform animation
+      b.classList.add("is-reform");
+    }, 1100);
+  }
+  about.addEventListener("animationend", (e) => {
+    if (e.animationName === "stat-reform") e.target.classList.remove("is-reform");
+  });
+
+  about.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("a, button")) return;                       // links work as usual
+    const b = t.closest(".bottle");
+    if (b) { const [x, y] = mouthOf(b); blowAt(x, y, 4); return; }   // the bottle: bubbles from its mouth
+    if (t.matches(".about-rise, .about__dots i")) { popBubble(t, 2500); return; }
+    if (t.matches(".fore-bubble")) { popBubble(t, 4500); return; }
+    const stat = t.closest(".stat__bubble");
+    if (stat) { popStat(stat); return; }
+    const turtle = t.closest(".turtle");
+    if (turtle) {                                             // the turtle: a spin + bubbles
+      turtle.classList.remove("is-happy");
+      void turtle.offsetWidth;
+      turtle.classList.add("is-happy");
+      clearTimeout(turtle._happy);
+      turtle._happy = setTimeout(() => turtle.classList.remove("is-happy"), 1500);
+      const h = turtle.querySelector(".turtle__head").getBoundingClientRect();
+      const s = turtle.querySelector(".turtle__shell").getBoundingClientRect();
+      const right = h.left + h.width / 2 > s.left + s.width / 2;   // which way it faces
+      blowAt(right ? h.right - h.width * .08 : h.left + h.width * .08, h.top + h.height * .3, 6);
+      return;
+    }
+    if (t === roaree) {
+      roaree.classList.remove("is-waving");
+      void roaree.offsetWidth;
+      roaree.classList.add("is-waving");
+      const r = roaree.getBoundingClientRect();
+      blowAt(r.left + r.width * .227, r.top + r.height * .47, 6);   // his mouth
+      return;
+    }
+    if (t.closest(".scroll")) return;                         // reading / selecting text
+    blowAt(e.clientX, e.clientY, 5 + Math.floor(Math.random() * 3));
+  });
+
+  // stat bubbles lean away from the mouse
+  const statBubbles = [...about.querySelectorAll(".stat__bubble")];
+  let mx = -1e4, my = -1e4, leanQueued = false;
+  function lean() {
+    leanQueued = false;
+    for (const b of statBubbles) {
+      const r = b.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - mx, dy = r.top + r.height / 2 - my, d = Math.hypot(dx, dy), R = r.width * 1.1;
+      if (d < R && d > 1) {
+        const f = (1 - d / R) * 22;
+        b.style.setProperty("--nx", (dx / d * f).toFixed(1) + "px");
+        b.style.setProperty("--ny", (dy / d * f).toFixed(1) + "px");
+      } else {
+        b.style.removeProperty("--nx");
+        b.style.removeProperty("--ny");
+      }
+    }
+  }
+  about.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || reduceMotion.matches) return;
+    mx = e.clientX; my = e.clientY;
+    if (!leanQueued) { leanQueued = true; requestAnimationFrame(lean); }
+  });
+  about.addEventListener("pointerleave", () => { mx = my = -1e4; lean(); });
+
+  let ticking = false;
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+
+  // switching between the wide scene and one column: start fresh
+  function onMode() {
+    wide = !flowQuery.matches;
+    for (const el of [card, scroll]) el.removeAttribute("style");
+    for (const pc of pieces) pc.el.style.transform = pc.el.style.opacity = pc.el.style.pointerEvents = "";
+    fitDen();
+    fitCard();
+    for (const s of splits) s.units.forEach((u) => { u._q = undefined; });
+    request();
+  }
+  if (flowQuery.addEventListener) flowQuery.addEventListener("change", onMode);
+
+  // only animate the CSS loops (sparkles, bubbles, Roaree) while on screen
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => about.classList.toggle("is-visible", e.isIntersecting)).observe(about);
+  }
+  window.addEventListener("scroll", request, { passive: true });
+  window.addEventListener("resize", () => { fitCard(); request(); });
+  if (document.fonts) document.fonts.ready.then(() => { fitCard(); request(); });
+  fitCard();
+  update();
+})();
+
