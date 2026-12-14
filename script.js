@@ -2661,3 +2661,102 @@
   }, { passive: true });
   root.addEventListener("pointerleave", () => { tx = ty = 0; if (!raf) raf = requestAnimationFrame(step); });
 })();
+
+// ---------- Phone pan: swipe sideways across the skyline ----------
+// In portrait the art is zoomed in and wider than the screen (styles.css,
+// .stage in the portrait rule). Sideways drags (touch, pen or mouse) and
+// sideways trackpad scrolls pan it, with a little momentum; up/down still
+// scrolls the page (touch-action: pan-y). A drag never counts as a tap on a
+// building. Tabbing to a building pans it into view. After the intro, one
+// small nudge shows that it moves.
+(() => {
+  const sticky = document.querySelector(".hero__sticky");
+  const stage = sticky && sticky.querySelector(".stage");
+  if (!stage) return;
+  const portrait = matchMedia("(max-aspect-ratio: 1/1)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement;
+  let f = 0, v = 0, raf = 0, drag = null, moved = 0, touched = false;
+  // px of panning: the labeled part's width (--pan-from to --pan-to) minus the screen's
+  const span = () => {
+    const cs = getComputedStyle(stage);
+    return stage.offsetWidth * ((parseFloat(cs.getPropertyValue("--pan-to")) || 1) - (parseFloat(cs.getPropertyValue("--pan-from")) || 0)) - sticky.clientWidth;
+  };
+  const range = () => Math.max(1, span());
+  // wide portrait screens (tablets) fit the whole labeled part: no panning, centered
+  function fit() {
+    const can = portrait.matches && span() > 4;
+    sticky.classList.toggle("can-pan", can);
+    if (!can) set(.5); else if (f === .5 && !touched) set(0);
+  }
+  const set = (x) => { f = Math.min(1, Math.max(0, x)); stage.style.setProperty("--pan-f", f.toFixed(4)); };
+
+  function glide() {                        // momentum after a flick
+    raf = 0;
+    if (Math.abs(v) < .00005) return;
+    set(f + v); v *= .93;
+    if (f === 0 || f === 1) v = 0;
+    raf = requestAnimationFrame(glide);
+  }
+  sticky.addEventListener("pointerdown", (e) => {
+    if (!sticky.classList.contains("can-pan") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    cancelAnimationFrame(raf); raf = 0; v = 0;
+    drag = { x: e.clientX, y: e.clientY, f, t: e.timeStamp, id: e.pointerId, on: false };
+    moved = 0; touched = true;
+  });
+  sticky.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = true; stage.classList.add("is-panning");
+      try { sticky.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    const nf = drag.f - dx / range();
+    const dt = Math.max(1, e.timeStamp - drag.t);
+    v = (nf - f) / dt * 16;                 // per frame
+    drag.t = e.timeStamp; moved = Math.abs(dx);
+    set(nf);
+  });
+  const end = (e) => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const was = drag.on; drag = null;
+    stage.classList.remove("is-panning");
+    if (was && e && e.type === "pointerup" && !still.matches) { v = Math.max(-.05, Math.min(.05, v)); raf = requestAnimationFrame(glide); }
+    else v = 0;
+  };
+  sticky.addEventListener("pointerup", end);
+  sticky.addEventListener("pointercancel", end);
+  // a drag isn't a tap: swallow the click that follows it
+  sticky.addEventListener("click", (e) => { if (moved > 8) { e.preventDefault(); e.stopPropagation(); moved = 0; } }, true);
+  // trackpads: sideways scrolling pans too
+  sticky.addEventListener("wheel", (e) => {
+    if (!sticky.classList.contains("can-pan") || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); touched = true; set(f + e.deltaX / range());
+  }, { passive: false });
+  // keyboard: bring a focused building into view
+  stage.addEventListener("focusin", (e) => {
+    if (!sticky.classList.contains("can-pan") || !e.target.matches(".hotspot")) return;
+    const r = e.target.getBoundingClientRect(), w = sticky.clientWidth;
+    if (r.left < 0 || r.right > w) set(f + (r.left + r.width / 2 - w / 2) / range());
+  });
+
+  // the nudge: once, after the intro, unless they've already swiped
+  function nudge() {
+    if (touched || still.matches || !sticky.classList.contains("can-pan") || window.scrollY > 40) return;
+    const from = f, px = 46 / range(), t0 = performance.now(), T = 1400;
+    (function step(now) {
+      if (touched) return;
+      const k = Math.min(1, (now - t0) / T);
+      set(from + px * Math.sin(k * Math.PI));
+      if (k < 1) requestAnimationFrame(step); else set(from);
+    })(t0);
+  }
+  fit();
+  window.addEventListener("resize", fit);
+  function afterIntro() {
+    if (root.classList.contains("intro-on")) { setTimeout(afterIntro, 400); return; }
+    setTimeout(nudge, 900);
+  }
+  if (document.readyState === "complete") afterIntro(); else window.addEventListener("load", afterIntro, { once: true });
+})();

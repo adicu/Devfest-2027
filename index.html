@@ -28,7 +28,7 @@
   <!-- Preload the first (blue) skyline so it shows as early as possible -->
   <link rel="preload" as="image" href="assets/skyline-home-blue.jpg"
         imagesrcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
-        imagesizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw" />
+        imagesizes="(max-aspect-ratio: 1/1) 70vh, (max-aspect-ratio: 16/9) 178vh, 100vw" />
   <!-- The FAQ's bar and number states, so they never flash in. Off while the
        FAQ is "coming soon"; put these back when it launches.
   <link rel="preload" as="image" href="assets/faq-pill-hover.webp" />
@@ -54,16 +54,19 @@
            inside it, so they always line up with the drawing. -->
       <div class="stage">
         <!-- 1920 / 2560 / 3840 wide; sizes = the art's width (it covers the
-             window: max(100vw, 178vh) in landscape, 100vw in portrait) -->
+             window: max(100vw, 178vh) in landscape). In portrait it's really
+             ~178vh wide (the full height, zoomed in to pan), but sizes says
+             70vh on purpose: on 2-3x phones that picks the 1920 file, sharp
+             enough for watercolor, instead of the 1.3 MB 3840 one. -->
         <img class="skyline skyline--day" src="assets/skyline-home-blue.jpg"
              srcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
-             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
+             sizes="(max-aspect-ratio: 1/1) 70vh, (max-aspect-ratio: 16/9) 178vh, 100vw"
              alt="Hand-drawn New York skyline under a light blue sky; the buildings are labeled Tracks, About, Schedule, Sponsors, Speakers, FAQ and Judges" />
         <!-- the sunset only shows once you scroll, so script.js loads it
              just after the page ("Sunset image, loaded later") -->
         <img class="skyline skyline--sunset" data-src="assets/skyline-home.jpg"
              data-srcset="assets/skyline-home-1920.jpg 1920w, assets/skyline-home-2560.jpg 2560w, assets/skyline-home.jpg 3840w"
-             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
+             sizes="(max-aspect-ratio: 1/1) 70vh, (max-aspect-ratio: 16/9) 178vh, 100vw"
              alt="" aria-hidden="true" />
 
         <!-- Depth layers for the mouse parallax: filled in by script.js
@@ -125,7 +128,7 @@
         </div>
       </div>
 
-      <div class="scroll-hint" aria-hidden="true">scroll &darr;</div>
+      <div class="scroll-hint" aria-hidden="true"><span class="scroll-hint__swipe">&larr; swipe &rarr; &middot; </span>scroll &darr;</div>
     </div>
   </header>
 

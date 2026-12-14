@@ -94,8 +94,16 @@ body {
   width: var(--art-w);
   height: var(--art-h);
 }
-/* Portrait: covering would cut off most buildings, so fit the full width,
-   anchor to the bottom and show the sky color above. */
+/* Portrait (phones): the art fills the screen height (--ph: 1), so there's
+   no empty band of flat sky and the buildings and labels are big enough to
+   read and tap (a smaller --ph anchors it to the bottom, with the sky color
+   above). Only the labeled part of
+   the skyline (Tracks to Judges) is reachable; where it's wider than the
+   screen you swipe sideways to pan it (script.js, "Phone pan", which sets
+   --pan-f: 0 = Tracks at the left edge, 1 = Judges at the right edge; it
+   opens at 0, on Tracks, About, Schedule and Sponsors). The blimp's position
+   is worked out from --art-left, so it stays put in the sky while the city
+   slides under it. */
 /* Phones (under 600px wide): the blimp is nearly the full screen width
    and shows the compact one-line countdown. */
 @container (width < 600px) {
@@ -105,13 +113,21 @@ body {
 }
 @container (aspect-ratio < 1) {
   .stage {
-    --art-w: 100cqw;
+    --ph: 1;
+    --art-w: max(100cqw, 100cqh * var(--ph) * 16 / 9);
+    /* only the labeled part pans into view: from Tracks' left edge
+       (--pan-from) to Judges' right edge (--pan-to), in fractions of the art */
+    --pan-from: .43;
+    --pan-to: .975;
+    --pan: calc(var(--art-w) * var(--pan-from)
+                + (var(--art-w) * (var(--pan-to) - var(--pan-from)) - 100cqw) * var(--pan-f, 0));
+    --art-left: calc(-1 * var(--pan));
     --art-top: calc(100cqh - var(--art-h));
-    /* the art is short here, so the blimp flies in the sky above it: its
-       bottom 5% down the art, above the spire tip (8%). 5.64 = the blimp
-       image's width/height. */
-    --blimp-top: calc(5% - var(--bw) / 5.64);
+    /* the blimp flies near the top of the screen, in the drawing's own sky */
+    --blimp-top: calc(-1 * var(--art-top) + var(--ph-blimp, 2cqh));
   }
+  .stage.is-panning .hotspot { pointer-events: none; }
+  .can-pan .scroll-hint .scroll-hint__swipe { display: inline; }   /* only when there's somewhere to pan */
   .sky { display: block; }
   /* The sky colors are the art's own top edge; a short fade at the top of the
      drawing hides its paper grain and the ribbon where they meet. */
@@ -370,6 +386,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   /* Alice, like the banner and the drawing's own lettering (one weight) */
   font: 400 21px "Alice", Georgia, serif;
   letter-spacing: .04em;
+  white-space: nowrap;
   color: #fffaf0;
   text-shadow: 0 1px 3px rgba(20, 70, 80, .45);
   opacity: calc(1 - var(--p) * 4);
@@ -377,6 +394,11 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   z-index: 3;
 }
 @keyframes nudge { 50% { translate: 0 6px; } }
+.scroll-hint__swipe { display: none; }       /* portrait only (see .stage) */
+/* portrait: sideways drags pan the art (script.js, "Phone pan"); up/down
+   still scrolls the page. A media query, since the container query above
+   can't style the container (.hero__sticky) itself. */
+@media (max-aspect-ratio: 1/1) { .hero__sticky { touch-action: pan-y; } }
 
 /* ===================== CONTENT ===================== */
 /* About, Tracks, Schedule: sunset water -> deep (meets the subway's top fade) */
@@ -1247,6 +1269,11 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
     gap: 2rem;
     padding: 36vh 1.25rem 46vh;
   }
+  /* phones / narrow windows: Roaree soon after the open water, and the
+     footer soon after the scroll while About is the last section */
+  .about__content { padding-top: 6vh; }
+  .about--last .about__content { padding-bottom: 8vh; }
+  .dive { height: 9vh; }
   /* the rock, centred, capped so a short, wide window doesn't blow
      Roaree up (the box shows just the rock; fitDen() in script.js). It
      scrolls in with the page, so no rise / sink here. */
@@ -1254,8 +1281,8 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
     position: relative;
     left: auto;
     top: auto;
-    align-self: stretch;
-    width: auto;
+    align-self: center;
+    width: 100%;
     max-width: 480px;
     height: auto;
     aspect-ratio: 600 / 560;
