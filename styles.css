@@ -456,8 +456,8 @@ details p { margin: .6rem 0 0; }
   --pencil: #638d9a;             /* the hero's outline color */
   --about-ink: #3d8b9e;          /* the hero's lettering color */
   --stat-ink: var(--about-ink);
-  --about-head: "Alice", Georgia, serif;           /* scroll headings */
-  --about-body: var(--font-hand);   /* Gaegu, like the Sponsors heading: paragraphs, links, stats */
+  --about-head: var(--font-hand);   /* Gaegu, like the Sponsors heading: the letter's titles */
+  --about-body: var(--font-body);   /* Nunito, like the track descriptions: paragraphs, links, stats */
   --p: 0;
   --end: 0;
   --par: 1;
@@ -872,10 +872,10 @@ details p { margin: .6rem 0 0; }
 }
 .scroll__title {
   margin: 0 0 .45em;
-  font: 400 2.3em/1.05 var(--about-head);   /* Alice comes in one weight */
+  font: 700 2.6em/1 var(--about-head);
   color: var(--about-ink);
 }
-.scroll p { margin: 0; font-size: 1.3em; line-height: 1.32; font-weight: 400; color: #3f5d66; }
+.scroll p { margin: 0; font-size: 1.05em; line-height: 1.55; font-weight: 400; color: #3f5d66; }
 /* a little room before the second message */
 .scroll p + .scroll__title { margin-top: 1.15em; }
 /* the buttons and the FAQ link under the messages */
@@ -901,7 +901,7 @@ details p { margin: .6rem 0 0; }
   align-items: center;
   gap: .42em;
   padding: .48em 1.05em .52em .85em;
-  font: 700 1.15em/1.05 var(--about-body);
+  font: 800 .92em/1.1 var(--about-body);
   letter-spacing: .01em;
   color: #2f6f7e;
   text-decoration: none;
@@ -970,7 +970,7 @@ details p { margin: .6rem 0 0; }
   .scroll__buttons .scroll__link { margin: .3em 0 0; justify-self: center; }
 }
 .scroll__link {
-  font: 700 1.25em var(--about-body);
+  font: 800 1em var(--about-body);
   color: var(--about-ink);
   text-decoration: underline 1.5px rgba(61, 139, 158, .45);
   text-underline-offset: 4px;
@@ -1102,8 +1102,8 @@ details p { margin: .6rem 0 0; }
   60%  { scale: 1.12 .92; opacity: 1; }
   to   { scale: 1; }
 }
-.stat__big { font: 700 clamp(1.65rem, min(3.1vw, 4.8vh), 2.75rem)/1 var(--about-body); font-variant-numeric: tabular-nums; }
-.stat__small { font: 700 clamp(.95rem, min(1.4vw, 2.15vh), 1.22rem)/1.05 var(--about-body); color: #5a8894; }
+.stat__big { font: 800 clamp(1.4rem, min(2.6vw, 4vh), 2.3rem)/1.05 var(--about-body); font-variant-numeric: tabular-nums; }
+.stat__small { font: 600 clamp(.8rem, min(1.15vw, 1.8vh), 1.02rem)/1.2 var(--about-body); color: #5a8894; }
 
 /* the looping animations only run while the section is on screen */
 .about:not(.is-visible) :is(.about__doodles use, .about__rays span, .about-rise, .den__float, .den__pebble, .about__roaree, .stat__bubble, .turtle, .turtle__lane, .turtle__body, .turtle__part, .bottle, .scroll) {
