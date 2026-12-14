@@ -163,7 +163,9 @@ body {
 .depth .depth--pink { opacity: var(--p); }      /* the sunset, as you scroll (like .skyline--sunset) */
 .hotspots { position: absolute; inset: 0; pointer-events: none; }
 .hotspots .hotspot { pointer-events: auto; }
-.paint, .hotspots { will-change: transform; }
+/* ready to move with the mouse: computers only (on phones these would be two
+   big, mostly empty GPU layers for nothing) */
+@media (hover: hover) and (pointer: fine) { .paint, .hotspots { will-change: transform; } }
 
 /* ---------- Clickable buildings ---------- */
 .hotspot {

@@ -154,10 +154,12 @@
 
 // ---------- Sunset image, loaded later ----------
 // The pink sunset skyline only fades in as you scroll, so it isn't part of
-// the first load: it starts once the page has loaded, or at the first scroll.
+// the first load: it starts once the page has loaded and the intro has
+// finished (so decoding it doesn't stutter the intro), or at the first scroll.
 (() => {
   const img = document.querySelector(".skyline--sunset[data-src]");
   if (!img) return;
+  const root = document.documentElement;
   let done = false;
   const go = () => {
     if (done) return; done = true;
@@ -165,9 +167,13 @@
     img.src = img.dataset.src;
     window.removeEventListener("scroll", go);
   };
+  const later = () => {
+    if (root.classList.contains("intro-on")) { setTimeout(later, 400); return; }
+    setTimeout(go, 300);
+  };
   window.addEventListener("scroll", go, { passive: true });
-  if (document.readyState === "complete") setTimeout(go, 300);
-  else window.addEventListener("load", () => setTimeout(go, 300), { once: true });
+  if (document.readyState === "complete") later();
+  else window.addEventListener("load", later, { once: true });
 })();
 
 // ---------- Clickable track windows ----------
@@ -194,17 +200,25 @@
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
 
-  let ticking = false;
+  let ticking = false, scrollable = 0, last = "";
+  // the hero's scroll length, measured once (and on resize), not every frame
+  const measure = () => { scrollable = hero.offsetHeight - window.innerHeight; };
+  measure();
+  window.addEventListener("resize", () => { measure(); onScroll(); });
 
   function update() {
     ticking = false;
     // 0 at the top of the page, 1 once the hero has fully scrolled
-    const scrollable = hero.offsetHeight - window.innerHeight;
     const raw = scrollable > 0 ? window.scrollY / scrollable : 1;
     const p = Math.min(1, Math.max(0, raw));
     // ease so the sunset "blooms" instead of fading linearly
-    const eased = p * p * (3 - 2 * p);
-    root.style.setProperty("--p", eased.toFixed(4));
+    const eased = (p * p * (3 - 2 * p)).toFixed(4);
+    // set on the hero (everything that uses it is inside), not the whole
+    // page, and only when it changes: past the hero it stays at 1, so the
+    // rest of the page scrolls without restyling anything
+    if (eased === last) return;
+    last = eased;
+    hero.style.setProperty("--p", eased);
   }
 
   function onScroll() {
@@ -2349,13 +2363,26 @@
       this.t = t; this.drawn = true; this.draw();
     }
     draw() {
-      const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const W = Math.max(2, Math.round(Math.min(r.width * dpr, 1920))), H = Math.round(W * 9 / 16);
-      if (this.canvas.width !== W) { this.canvas.width = W; this.canvas.height = H; if (this.tmp) { this.tmp.width = W; this.tmp.height = H; } }
-      const ctx = this.ctx;
+      // Only the part of the art that's on screen is painted: on phones the
+      // art is several screens wide (it pans), so painting all of it every
+      // frame would be wasted work. View = the slice x0..x1 (0-1) of the art;
+      // the canvas covers just that slice, at most ~1.2M pixels.
+      const r = stage.getBoundingClientRect(), v = stage.parentElement.getBoundingClientRect();
+      const x0 = Math.max(0, (v.left - r.left) / r.width), x1 = Math.min(1, (v.right - r.left) / r.width), fw = Math.max(.01, x1 - x0);
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = r.width * fw, cssH = r.height;
+      dpr = Math.min(dpr, Math.sqrt(1.2e6 / Math.max(1, cssW * cssH)));
+      const W = Math.max(2, Math.round(Math.min(cssW * dpr, 1920))), H = Math.max(2, Math.round(W * cssH / cssW));
+      if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; if (this.tmp) { this.tmp.width = W; this.tmp.height = H; } }
+      if (this.x0 !== x0 || this.fw !== fw) {
+        this.x0 = x0; this.fw = fw;
+        this.canvas.style.left = (x0 * 100).toFixed(3) + "%"; this.canvas.style.width = (fw * 100).toFixed(3) + "%";
+      }
+      const ctx = this.ctx, nw = this.img.naturalWidth, nh = this.img.naturalHeight;
+      const art = (c, img, iw, ih) => c.drawImage(img, x0 * iw, 0, fw * iw, ih, 0, 0, W, H);   // the visible slice of a full-art image
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
-      if (this.t <= 0 || !this.img.naturalWidth) return;
-      if (this.t >= 1) { ctx.drawImage(this.img, 0, 0, W, H); return; }
+      if (this.t <= 0 || !nw) return;
+      if (this.t >= 1) { art(ctx, this.img, nw, nh); return; }
       const e = this.edge, th = this.t * (1 + e), d = this.mdata.data, m = this.map, bd = this.wet ? this.bdata.data : null;
       for (let i = 0; i < m.length; i++) {
         const a = Math.max(0, Math.min(1, (th - m[i]) / e));
@@ -2363,13 +2390,13 @@
         if (bd) bd[i * 4 + 3] = Math.min(1, a * (1 - a) * 4) * 255;
       }
       this.mctx.putImageData(this.mdata, 0, 0);
-      ctx.drawImage(this.img, 0, 0, W, H);
-      ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(this.mask, 0, 0, W, H);
+      art(ctx, this.img, nw, nh);
+      ctx.globalCompositeOperation = "destination-in"; art(ctx, this.mask, MW, MH);
       if (this.wet) {   // pigment pooling at the wet front: a darker edge that travels with the paint
         this.bctx.putImageData(this.bdata, 0, 0);
         const t = this.tmp.getContext("2d");
         t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, W, H);
-        t.drawImage(this.img, 0, 0, W, H); t.globalCompositeOperation = "destination-in"; t.drawImage(this.band, 0, 0, W, H);
+        art(t, this.img, nw, nh); t.globalCompositeOperation = "destination-in"; art(t, this.band, MW, MH);
         ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = this.wet; ctx.drawImage(this.tmp, 0, 0, W, H); ctx.globalAlpha = 1;
       }
       ctx.globalCompositeOperation = "source-over";
