@@ -8,21 +8,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-  <!-- About section only: Alice (headings) + Quicksand (body, stat bubbles) -->
-  <link href="https://fonts.googleapis.com/css2?family=Alice&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Alice: the one typeface of the hero, About and the footer (it matches the drawing's lettering) -->
+  <link href="https://fonts.googleapis.com/css2?family=Alice&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Preload the sunset so the crossfade never flashes blank -->
-  <link rel="preload" as="image" href="assets/skyline-sunset-wide.jpg" />
-  <!-- The FAQ's bar and number states, so they never flash in -->
+  <!-- Hero intro (script.js, "Hero intro"): on a first visit, hide the finished
+       drawing before the first paint so it can paint itself in. Add ?intro to
+       the URL to watch it again. Never with reduced motion; a timer removes the
+       class if anything goes wrong. -->
+  <script>
+    (function () { try {
+      var d = document.documentElement, force = /[?&]intro\b/.test(location.search);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!force && (localStorage.getItem("devfest-intro-seen") || location.hash)) return;
+      d.classList.add("intro-on");
+      setTimeout(function () { d.classList.remove("intro-on"); }, 9000);
+    } catch (e) {} })();
+  </script>
+  <!-- Preload the first (blue) skyline so it shows as early as possible -->
+  <link rel="preload" as="image" href="assets/skyline-home-blue.jpg"
+        imagesrcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
+        imagesizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw" />
+  <!-- The FAQ's bar and number states, so they never flash in. Off while the
+       FAQ is "coming soon"; put these back when it launches.
   <link rel="preload" as="image" href="assets/faq-pill-hover.webp" />
   <link rel="preload" as="image" href="assets/faq-pill-open.webp" />
   <link rel="preload" as="image" href="assets/faq-panel-joined.webp" />
   <link rel="preload" as="image" href="assets/faq-dot.webp" />
   <link rel="preload" as="image" href="assets/faq-dot-lit.webp" />
+  -->
 </head>
 <body>
 
-  <!-- ============ HERO: sticky skyline, day -> sunset on scroll ============ -->
+  <!-- ============ HERO: sticky skyline, light blue -> pink sunset on scroll ============ -->
   <header class="hero" id="top">
     <div class="hero__sticky">
       <!-- Portrait screens only: the art's own sky color fills the space above
@@ -32,40 +49,78 @@
 
       <!-- The stage is sized and placed exactly like the displayed 16:9 image.
            Landscape: covers the window, centered. Portrait: full width, anchored
-           to the bottom (see .stage in styles.css). Hotspots, boat and blimp live
+           to the bottom (see .stage in styles.css). Hotspots and blimp live
            inside it, so they always line up with the drawing. -->
       <div class="stage">
-        <img class="skyline skyline--day" src="assets/skyline-day-wide.jpg"
-             alt="Hand-drawn New York skyline over the water in daylight" />
-        <img class="skyline skyline--sunset" src="assets/skyline-sunset-wide.jpg"
+        <!-- 1920 / 2560 / 3840 wide; sizes = the art's width (it covers the
+             window: max(100vw, 178vh) in landscape, 100vw in portrait) -->
+        <img class="skyline skyline--day" src="assets/skyline-home-blue.jpg"
+             srcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
+             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
+             alt="Hand-drawn New York skyline under a light blue sky; the buildings are labeled Tracks, About, Schedule, Sponsors, Speakers, FAQ and Judges" />
+        <!-- the sunset only shows once you scroll, so script.js loads it
+             just after the page ("Sunset image, loaded later") -->
+        <img class="skyline skyline--sunset" data-src="assets/skyline-home.jpg"
+             data-srcset="assets/skyline-home-1920.jpg 1920w, assets/skyline-home-2560.jpg 2560w, assets/skyline-home.jpg 3840w"
+             sizes="(max-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 16/9) 178vh, 100vw"
              alt="" aria-hidden="true" />
 
+        <!-- Depth layers for the mouse parallax: filled in by script.js
+             ("Depth") on computers with a mouse, after the page loads -->
+        <div class="depth" aria-hidden="true"></div>
+
+        <!-- Hover "paint bloom": each labeled building, cut out of the drawing
+             (buildings + pencil lines + label), sits over the art; hovering or
+             focusing its hotspot floods it with brighter paint from the bottom
+             (styles.css, "Paint bloom"). Positions are % of the art. -->
+        <div class="paint" aria-hidden="true">
+          <img class="paint__b paint--tracks" src="assets/hero/cut-tracks.webp" alt="" style="left:43.39%;top:52.5%;width:8.96%;height:23.15%" />
+          <img class="paint__b paint--about" src="assets/hero/cut-about.webp" alt="" style="left:44.64%;top:74.35%;width:12.86%;height:17.96%" />
+          <img class="paint__b paint--schedule" src="assets/hero/cut-schedule.webp" alt="" style="left:64.17%;top:23.06%;width:4.79%;height:38.24%" />
+          <img class="paint__b paint--sponsors" src="assets/hero/cut-sponsors.webp" alt="" style="left:69.64%;top:56.3%;width:6.46%;height:31.11%" />
+          <img class="paint__b paint--speakers" src="assets/hero/cut-speakers.webp" alt="" style="left:79.58%;top:43.52%;width:4.17%;height:36.11%" />
+          <img class="paint__b paint--faq" src="assets/hero/cut-faq.webp" alt="" style="left:85.99%;top:46.94%;width:4.53%;height:12.31%" />
+          <img class="paint__b paint--judges" src="assets/hero/cut-judges.webp" alt="" style="left:91.46%;top:60.83%;width:5.0%;height:27.59%" />
+        </div>
+
         <!-- Clickable buildings: positions are % of the art.
-             Schedule comes after About so it sits on top where they overlap. -->
+             About comes after Tracks so it sits on top where they meet.
+             Speakers and Judges both go to the Speakers & Judges section. -->
         <nav class="hotspots" aria-label="Main">
+          <a class="hotspot hotspot--tracks"   href="#tracks">Tracks</a>
           <a class="hotspot hotspot--about"    href="#about">About</a>
           <a class="hotspot hotspot--schedule" href="#schedule">Schedule</a>
-          <a class="hotspot hotspot--tracks"   href="#tracks">Tracks</a>
+          <a class="hotspot hotspot--sponsors" href="#sponsors">Sponsors</a>
+          <a class="hotspot hotspot--speakers" href="#judges">Speakers</a>
           <a class="hotspot hotspot--faq"      href="#faq">FAQ</a>
-          <a class="hotspot hotspot--judges"   href="#judges">Judges &amp; Speakers</a>
+          <a class="hotspot hotspot--judges"   href="#judges">Judges</a>
         </nav>
 
-        <!-- Sponsors boat floating on the water -->
-        <a class="boat" href="#sponsors" aria-label="Sponsors">
-          <img src="assets/boat-sponsors.png" alt="" />
-        </a>
-
-        <!-- Blimp flies across the sky as you scroll -->
+        <!-- Blimp flies in from the right as you scroll -->
         <div class="blimp">
-          <img src="assets/blimp-banner.png" alt="DevFest blimp" />
-          <!-- Countdown to Feb 6, 2027 9:00 AM New York time (script.js).
+          <!-- The drawing is split in two at the tow lines (38.5% across): the
+               airship (and lines), and the banner, which flutters on its own
+               rhythm, pivoting where the lines meet it (styles.css, "Blimp
+               movement"). The banner's words and notes move with it. -->
+          <img class="blimp__body" src="assets/blimp-home.webp" alt="DevFest blimp" />
+          <div class="blimp__flag">
+          <img class="blimp__flag-img" src="assets/blimp-home.webp" alt="" aria-hidden="true" />
+          <!-- Countdown to Feb 5, 2027 5:00 PM New York time (script.js).
                The visible text is hidden from screen readers; the live region
                below says the same thing once a minute instead of every second. -->
-          <span class="blimp__text" aria-hidden="true">
-            <span class="blimp__date">(Tentatively) Feb 6</span>
-            <span class="blimp__count"><span class="cd-long">Columbia University</span><span class="cd-short">Columbia</span></span>
+          <span class="blimp__text">
+            <span class="blimp__date" aria-hidden="true">Feb 5</span>
+            <span class="blimp__count" aria-hidden="true"><span class="cd-long">Columbia University</span><span class="cd-short">Columbia</span></span>
           </span>
-          <span class="sr-only countdown-live" aria-live="polite">DevFest 2027: tentatively February 6, 2027 at Columbia University.</span>
+          <!-- "Tracks · coming soon", shown briefly when a building that isn't ready is clicked -->
+          <span class="blimp__note" aria-hidden="true"></span>
+          </div>
+          <!-- Apply: a little pennant hanging from the blimp on a string (styles.css, "Apply tag") -->
+          <a class="blimp-tag" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)">
+            <span class="blimp-tag__string" aria-hidden="true"></span>
+            <span class="blimp-tag__card"><span class="blimp-tag__text">Apply now &rarr;</span></span>
+          </a>
+          <span class="sr-only countdown-live" aria-live="polite">DevFest 2027: February 5, 2027 at Columbia University.</span>
         </div>
       </div>
 
@@ -101,6 +156,16 @@
        Interactive: click the bottle for bubbles; pop any bubble (stat bubbles blow back
        up and lean away from the cursor); click the open water to blow
        bubbles; click Roaree or the turtle (script.js, "Bubble play"). -->
+  <!-- Open water between the skyline and About, so you sink in for a moment
+       before the About scene starts (styles.css, "Dive"). Its color is the
+       hero's water (--about-top), which About's top fade continues. -->
+  <div class="dive" aria-hidden="true">
+    <span style="--x: 14%; --s: 14px; --t: 9s;  --d: -2s"></span>
+    <span style="--x: 31%; --s: 9px;  --t: 7s;  --d: -5s"></span>
+    <span style="--x: 58%; --s: 18px; --t: 11s; --d: -1s"></span>
+    <span style="--x: 77%; --s: 11px; --t: 8s;  --d: -6s"></span>
+    <span style="--x: 90%; --s: 8px;  --t: 10s; --d: -3s"></span>
+  </div>
   <section id="about" class="about" aria-label="About">
 
     <div class="about__stage" aria-hidden="true">
@@ -268,13 +333,17 @@
               <div class="scroll__actions" data-from=".56" data-to=".62">
                 <!-- the links, as little watercolor washes with a pencil edge
                      (Apply now in Roaree's peach, the others in bubble aqua),
-                     then the FAQ link. A button with no href yet shows as a
+                     then the FAQ line. A button with no href yet shows as a
                      dashed pencil outline instead ("coming soon"). -->
                 <div class="scroll__buttons">
                   <a class="letter-btn letter-btn--main" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.9 18.3zM14 6.8l3.2 3.2"/></svg>Apply now</a>
-                  <a class="letter-btn" href="https://columbia-devfest-2027.devpost.com" target="_blank" rel="noopener" aria-label="Devpost (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7.6 4.4v8.8L12 20.8l-7.6-4.4V7.6zM10 8.6v6.8h1.6a3.4 3.4 0 0 0 0-6.8z"/></svg>Devpost</a>
-                  <a class="letter-btn" href="https://discord.com/invite/VTb3XV5FQ" target="_blank" rel="noopener" aria-label="Discord (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5h12a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-6.2L8 19.8v-2.8H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM9.3 11.2v.1M14.7 11.2v.1"/></svg>Discord</a>
-                  <a class="scroll__link" href="#faq">Got questions? See the FAQ</a>
+                  <!-- Devpost (https://columbia-devfest-2027.devpost.com) and Discord
+                       (https://discord.com/invite/VTb3XV5FQ) buttons are taken out until
+                       launch; see git history for their markup. When the FAQ goes
+                       live, the line below can say <a class="scroll__link"
+                       href="#faq">Got questions? See the FAQ</a> again. -->
+                  <!-- on its own line under Apply now -->
+                  <p class="scroll__note">FAQ coming soon. Questions? Contact <a class="scroll__link" href="mailto:devfest@adicu.com">devfest@adicu.com</a></p>
                 </div>
               </div>
             </div>
@@ -315,7 +384,15 @@
     </div>
   </section>
 
+  <!-- ============ COMING SOON ============
+       A section wrapped in <template data-soon="Name" data-id="its-id"> is
+       hidden for now (and none of its images download): links to it (the
+       hero's buildings) say "Name is coming soon" instead of jumping, and
+       the footer lists it under "Coming soon". To launch a section, delete
+       its <template ...> and </template> lines, keeping the section inside.
+       (script.js, "Coming soon"; styles.css, "Coming soon".) -->
   <div class="content content--top">
+    <template data-soon="Tracks" data-id="tracks">
     <section id="tracks" class="tracks-section" aria-labelledby="tracks-title">
       <h2 class="sr-only" id="tracks-title">Tracks</h2>
       <div class="tracks-scene">
@@ -332,7 +409,9 @@
         <button class="tracks-hotspot tracks-hotspot--5" type="button" data-track-toggle="5" aria-label="Show Track 5" aria-pressed="false"></button>
       </div>
     </section>
+    </template>
 
+    <template data-soon="Schedule" data-id="schedule">
     <section id="schedule" class="section">
       <h2>Schedule</h2>
       <ol class="timeline">
@@ -341,6 +420,7 @@
         <li><span class="time">Day 3</span> Judging &amp; awards</li>
       </ol>
     </section>
+    </template>
 
   </div>
 
@@ -349,6 +429,7 @@
        train = SPEAKERS), the pillar, the near track (right-bound train =
        JUDGES). While the section is on screen, script.js rolls one train
        through at a time, car by car; the next one comes in as it leaves. -->
+  <template data-soon="Speakers &amp; Judges" data-id="judges">
   <section id="judges" class="subway" aria-labelledby="judges-title">
     <h2 class="subway__sign" id="judges-title">
       <img src="assets/sign-speakers-judges.png" alt="Speakers &amp; Judges" />
@@ -418,8 +499,10 @@
       </button>
     </div>
   </section>
+  </template>
 
   <!-- ============ SPONSORS: underwater ============ -->
+  <template data-soon="Sponsors" data-id="sponsors">
   <section id="sponsors" class="sea" aria-labelledby="sponsors-title">
     <!-- Big bubbles rising out of the sea into the subway section above
          (twinned with .rising--subway there; script.js fills both). -->
@@ -473,12 +556,14 @@
       </div>
     </div>
   </section>
+  </template>
 
   <!-- ============ FAQ: the reef ============ -->
   <!-- The reef painting sits at the bottom; the questions float in the open
        water above it. One answer opens at a time; the anglerfish bear swims
        to the question you're on and lights its number with its lantern.
        script.js draws the dashed path between the numbers. -->
+  <template data-soon="FAQ" data-id="faq">
   <section id="faq" class="reef" aria-labelledby="faq-title">
     <h2 class="reef__sign" id="faq-title">
       <img src="assets/sign-faq.png" alt="FAQ" />
@@ -577,11 +662,19 @@
       </ol>
     </div>
   </section>
+  </template>
   </main>
 
   <footer class="footer">
+    <!-- filled in by script.js from the data-soon sections; hidden when none are left -->
+    <div class="soon-list" hidden>
+      <p class="soon-list__title">Coming soon</p>
+      <ul class="soon-list__items"></ul>
+    </div>
     <p>DevFest 2027</p>
   </footer>
+  <!-- "X is coming soon" note (script.js, "Coming soon") -->
+  <div class="soon-toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>

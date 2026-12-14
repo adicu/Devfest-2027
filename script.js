@@ -1,3 +1,79 @@
+// ---------- Coming soon ----------
+// (First in this file on purpose.) Sections not public yet are wrapped in
+// <template data-soon="Name" data-id="id"> in index.html, so they never load.
+// The templates are removed here, before the code below runs, so those
+// sections' scripts simply find nothing.
+// A link to one doesn't jump anywhere: in the hero the blimp's banner says
+// "Tracks / coming soon" for a moment; anywhere else a small note pops up at
+// the bottom. The footer lists what's on the way. Launch a section by deleting
+// its data-soon attribute; nothing here needs to change.
+(() => {
+  // <template data-soon="Name" data-id="id"> (nothing inside loads), or an
+  // older-style <section id="id" data-soon="Name">
+  const soon = [...document.querySelectorAll("template[data-soon], [data-soon][id]")]
+    .map((el) => ({ id: el.dataset.id || el.id, name: el.dataset.soon }));
+  document.querySelectorAll("template[data-soon], [data-soon]").forEach((el) => el.remove());
+  document.querySelectorAll(".content--top").forEach((box) => { if (!box.querySelector("section")) box.remove(); });
+  const footer = document.querySelector(".footer");
+  const list = document.querySelector(".soon-list");
+  const toast = document.querySelector(".soon-toast");
+  const blimp = document.querySelector(".hero .blimp");
+  const note = blimp && blimp.querySelector(".blimp__note");
+
+  if (list && soon.length) {
+    const ul = list.querySelector(".soon-list__items");
+    for (const sec of soon) { const li = document.createElement("li"); li.textContent = sec.name; ul.appendChild(li); }
+    list.hidden = false;
+  }
+  // if nothing public comes after About, the footer continues About's water
+  if (footer) {
+    const main = document.querySelector("main");
+    const sections = main ? main.querySelectorAll("section") : [];
+    const last = sections[sections.length - 1];
+    if (last && last.id === "about") {
+      footer.classList.add("footer--after-about");
+      last.classList.add("about--last");   // no darkening into Tracks' green water
+    }
+  }
+  if (!soon.length) return;
+
+  const byId = new Map(soon.map((s) => [s.id, s]));
+  let noteTimer = 0, toastTimer = 0;
+  function say(name, inHero) {
+    if (toast) {   // also read out by screen readers (role="status")
+      toast.textContent = `${name} is coming soon`;
+      toast.classList.toggle("is-in", !inHero);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("is-in"), 2600);
+    }
+    if (inHero && note) {
+      note.innerHTML = "";
+      const b = document.createElement("b"); b.textContent = name;
+      const s = document.createElement("span"); s.textContent = "coming soon";
+      note.append(b, s);
+      blimp.classList.remove("is-noting"); void blimp.offsetWidth;   // restart the nod
+      blimp.classList.add("is-noting");
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => blimp.classList.remove("is-noting"), 2400);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const sec = byId.get(a.getAttribute("href").slice(1));
+    if (!sec) return;
+    e.preventDefault();
+    // a building says its own name (Speakers, Judges); other links the section's
+    const inHero = !!a.closest(".hero");
+    say(inHero ? (a.textContent.trim() || sec.name) : sec.name, inHero);
+  });
+
+  // arriving with a link to a hidden section (e.g. /#faq)
+  const fromHash = byId.get(location.hash.slice(1));
+  if (fromHash) setTimeout(() => say(fromHash.name, false), 600);
+})();
+
 // ---------- Blimp countdown ----------
 // Its own script block, first in the file, so nothing else on the page can
 // stop it: if any other part of the page throws, the countdown still runs.
@@ -5,10 +81,10 @@
 // time, so it can't drift; a tick that fails is caught and the next one
 // runs anyway. Nothing else writes to the banner text.
 (() => {
-  // Sat Feb 6, 2027, 9:00 AM New York time (EST = UTC-5). An exact moment,
+  // Fri Feb 5, 2027, 5:00 PM New York time (EST = UTC-5). An exact moment,
   // so it's right in every visitor's time zone.
-  const TARGET = new Date("2027-02-06T09:00:00-05:00").getTime();
-  const AFTER = new Date("2027-02-09T00:00:00-05:00").getTime(); // after Feb 8
+  const TARGET = new Date("2027-02-05T17:00:00-05:00").getTime();
+  const AFTER = new Date("2027-02-08T00:00:00-05:00").getTime(); // after Feb 7 (three days: Feb 5-7)
   const cdLong = document.querySelector(".cd-long");   // desktop banner
   const cdShort = document.querySelector(".cd-short"); // phone banner
   const cdLive = document.querySelector(".countdown-live"); // screen readers
@@ -76,6 +152,24 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 })();
 
+// ---------- Sunset image, loaded later ----------
+// The pink sunset skyline only fades in as you scroll, so it isn't part of
+// the first load: it starts once the page has loaded, or at the first scroll.
+(() => {
+  const img = document.querySelector(".skyline--sunset[data-src]");
+  if (!img) return;
+  let done = false;
+  const go = () => {
+    if (done) return; done = true;
+    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+    img.src = img.dataset.src;
+    window.removeEventListener("scroll", go);
+  };
+  window.addEventListener("scroll", go, { passive: true });
+  if (document.readyState === "complete") setTimeout(go, 300);
+  else window.addEventListener("load", () => setTimeout(go, 300), { once: true });
+})();
+
 // ---------- Clickable track windows ----------
 (() => {
   const section = document.querySelector("#tracks");
@@ -99,11 +193,6 @@
 (() => {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
-
-  // Give each building its hover tag text (read from the link text)
-  document.querySelectorAll(".hotspot").forEach((a) => {
-    a.dataset.label = a.textContent.trim();
-  });
 
   let ticking = false;
 
@@ -2172,3 +2261,404 @@
   update();
 })();
 
+
+// ---------- Hero intro: the drawing paints itself in (first visit) ----------
+// The little script in <head> sets html.intro-on on a first visit (or with
+// ?intro in the URL), which hides the finished drawing behind paper (.intro).
+// Here the drawing's own layers (assets/hero/, exported from the Procreate
+// file) are painted back in through moving masks:
+//   0.0s  pencil lines sweep in from the left
+//   0.9s  the blue sky soaks down from the top (with a darker wet edge)
+//   1.5s  the water spreads out, color wicks up into the buildings, bushes bloom
+//   2.3s  the blimp flies in from the right; the ribbon draws itself behind it
+//   3.0s  the labels ink in, one building at a time; then the sparkles
+//   ~4.6s the finished drawing (identical) takes over and the paper fades away
+// A click, key, wheel, touch or scroll skips straight to the end. It's
+// remembered (localStorage) so it plays once; if the layers take too long to
+// load it's skipped. Its own block, so a problem here can't break the page.
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains("intro-on")) return;
+  const stage = document.querySelector(".hero .stage");
+  const blimp = stage && stage.querySelector(".blimp");
+  const anchor = stage && stage.querySelector(".hotspots");
+  const end = () => root.classList.remove("intro-on", "intro-sky");
+  if (!stage || !blimp || !anchor || window.scrollY > 40) { end(); return; }
+  try { localStorage.setItem("devfest-intro-seen", "1"); } catch (e) {}
+
+  const DIR = "assets/hero/";
+  // label positions, % of the art (left, top, width, height), left to right
+  const LABELS = [
+    ["tracks", 47.02, 55.83, 1.69, 18.78], ["about", 47.36, 81.0, 7.39, 2.92],
+    ["schedule", 65.83, 27.14, 1.67, 22.83], ["sponsors", 71.89, 61.53, 1.61, 22.86],
+    ["speakers", 80.73, 51.92, 1.75, 26.06], ["faq", 87.2, 48.72, 1.78, 8.69],
+    ["judges", 93.09, 64.92, 1.84, 19.44]
+  ];
+
+  // smooth value noise (seeded, so the paint spreads the same way every time)
+  const hash = (x, y, s) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 982451653);
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  };
+  const vnoise = (x, y, s) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x, y, s) => { let f = 0, amp = .5, fr = 1; for (let o = 0; o < 4; o++) { f += amp * vnoise(x * fr, y * fr, s + o * 17); amp *= .5; fr *= 2.03; } return f; };
+  // where each layer paints first (0) to last (1)
+  const MAPS = {
+    lines:     (x, y) => x * .88 + fbm(x * 9, y * 5, 3) * .12,
+    sky:       (x, y) => y * .55 + fbm(x * 5, y * 2.8, 11) * .45,
+    water:     (x, y) => fbm(x * 6, y * 3, 41) * .7 + Math.abs(x - .5) * .3,
+    buildings: (x, y) => (1 - y) * .55 + fbm(x * 7, y * 3.5, 29) * .45,
+    bushes:    (x, y) => fbm(x * 10, y * 5, 53),
+    ribbon:    (x, y) => (1 - x) * .93 + fbm(x * 8, y * 4, 67) * .07
+  };
+
+  const intro = document.createElement("div");
+  intro.className = "intro"; intro.setAttribute("aria-hidden", "true");
+  stage.insertBefore(intro, anchor);
+
+  // One layer painted in through a soft, noisy mask (computed small, scaled up).
+  const MW = 320, MH = 180;
+  class Reveal {
+    constructor(name, edge, wet) {
+      this.edge = edge; this.wet = wet; this.t = 0;
+      this.img = new Image(); this.img.decoding = "async"; this.img.src = DIR + name + ".webp";
+      this.canvas = document.createElement("canvas"); intro.appendChild(this.canvas);
+      this.ctx = this.canvas.getContext("2d");
+      this.mask = document.createElement("canvas"); this.mask.width = MW; this.mask.height = MH;
+      this.mctx = this.mask.getContext("2d"); this.mdata = this.mctx.createImageData(MW, MH);
+      if (wet) {
+        this.band = document.createElement("canvas"); this.band.width = MW; this.band.height = MH;
+        this.bctx = this.band.getContext("2d"); this.bdata = this.bctx.createImageData(MW, MH);
+        this.tmp = document.createElement("canvas");
+      }
+      const f = MAPS[name], m = new Float32Array(MW * MH); let lo = Infinity, hi = -Infinity;
+      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+        const v = f(x / (MW - 1), y / (MH - 1)); m[y * MW + x] = v; if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      for (let i = 0; i < m.length; i++) m[i] = (m[i] - lo) / (hi - lo || 1);
+      this.map = m;
+    }
+    set(t) {
+      t = Math.max(0, Math.min(1, t));
+      if (t === this.t && this.drawn) return;
+      this.t = t; this.drawn = true; this.draw();
+    }
+    draw() {
+      const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(2, Math.round(Math.min(r.width * dpr, 1920))), H = Math.round(W * 9 / 16);
+      if (this.canvas.width !== W) { this.canvas.width = W; this.canvas.height = H; if (this.tmp) { this.tmp.width = W; this.tmp.height = H; } }
+      const ctx = this.ctx;
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
+      if (this.t <= 0 || !this.img.naturalWidth) return;
+      if (this.t >= 1) { ctx.drawImage(this.img, 0, 0, W, H); return; }
+      const e = this.edge, th = this.t * (1 + e), d = this.mdata.data, m = this.map, bd = this.wet ? this.bdata.data : null;
+      for (let i = 0; i < m.length; i++) {
+        const a = Math.max(0, Math.min(1, (th - m[i]) / e));
+        d[i * 4 + 3] = a * 255;
+        if (bd) bd[i * 4 + 3] = Math.min(1, a * (1 - a) * 4) * 255;
+      }
+      this.mctx.putImageData(this.mdata, 0, 0);
+      ctx.drawImage(this.img, 0, 0, W, H);
+      ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(this.mask, 0, 0, W, H);
+      if (this.wet) {   // pigment pooling at the wet front: a darker edge that travels with the paint
+        this.bctx.putImageData(this.bdata, 0, 0);
+        const t = this.tmp.getContext("2d");
+        t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, W, H);
+        t.drawImage(this.img, 0, 0, W, H); t.globalCompositeOperation = "destination-in"; t.drawImage(this.band, 0, 0, W, H);
+        ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = this.wet; ctx.drawImage(this.tmp, 0, 0, W, H); ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  // stacked like the drawing, back to front
+  const R = {
+    sky: new Reveal("sky", .14, .45), ribbon: new Reveal("ribbon", .06, 0),
+    buildings: new Reveal("buildings", .12, .5), water: new Reveal("water", .15, 0),
+    bushes: new Reveal("bushes", .2, 0), lines: new Reveal("lines", .05, 0)
+  };
+  const labels = LABELS.map(([name, x, y, w, h]) => {
+    const im = document.createElement("img"); im.className = "intro__label"; im.alt = ""; im.src = DIR + "label-" + name + ".webp";
+    Object.assign(im.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%" });
+    intro.appendChild(im); return im;
+  });
+  const sparkles = document.createElement("img");
+  sparkles.className = "intro__layer intro__sparkles"; sparkles.alt = ""; sparkles.src = DIR + "sparkles.webp";
+  intro.appendChild(sparkles);
+
+  const ease = { inOut: (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, out: (p) => 1 - Math.pow(1 - p, 3) };
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  let raf = 0, start = 0, finished = false, flyFrom = 0, ribbonEnd = 0, arrived = false;
+
+  // the blimp flies in from past the right edge to where it rests at the top of the page
+  function blimpAt(p) {
+    const off = flyFrom * (1 - p);
+    blimp.style.transform = `translateX(${off.toFixed(1)}px)`;
+    // the ribbon appears behind the blimp's tail (20% along it)
+    const s = stage.getBoundingClientRect(), b = blimp.getBoundingClientRect();
+    const tail = (b.left + b.width * .2 - s.left) / s.width;
+    const t = clamp01(((1 - tail) + R.ribbon.edge / 2) / (1 + R.ribbon.edge));
+    if (p >= 1) ribbonEnd = t;
+    R.ribbon.set(t);
+  }
+
+  const TRACKS = [
+    [0,    1.3, ease.inOut, (p) => R.lines.set(p)],
+    [0.9,  1.3, ease.inOut, (p) => { if (p > 0) root.classList.add("intro-sky"); R.sky.set(p); }],
+    [1.5,  0.9, ease.inOut, (p) => R.water.set(p)],
+    [1.6,  1.2, ease.inOut, (p) => R.buildings.set(p)],
+    [2.2,  0.7, ease.inOut, (p) => R.bushes.set(p)],
+    [2.3,  1.6, ease.out,   (p) => { if (!arrived) { blimpAt(p); arrived = p >= 1; } }],
+    [3.9,  0.6, ease.out,   (p) => { if (p > 0) R.ribbon.set(ribbonEnd + (1 - ribbonEnd) * p); }]
+  ];
+  const LABEL_AT = 3.0, LABEL_GAP = .12, SPARKLES_AT = 3.9, DONE_AT = 4.6;
+
+  function frame(now) {
+    const el = (now - start) / 1000;
+    for (const [at, dur, ez, fn] of TRACKS) if (el >= at) fn(ez(clamp01((el - at) / dur)));
+    labels.forEach((l, i) => { if (el >= LABEL_AT + i * LABEL_GAP && !l.classList.contains("is-in")) l.classList.add("is-in"); });
+    if (el >= SPARKLES_AT) sparkles.classList.add("is-in");
+    if (el >= DONE_AT) finish(); else raf = requestAnimationFrame(frame);
+  }
+
+  function finish() {
+    if (finished) return; finished = true;
+    cancelAnimationFrame(raf);
+    stopListening();
+    blimp.style.transform = "";
+    end();                                  // the finished drawing is shown underneath
+    intro.classList.add("is-done");         // and the paper fades away
+    setTimeout(() => intro.remove(), 900);
+  }
+
+  // skip on any interaction
+  const SKIP = ["pointerdown", "keydown", "wheel", "touchstart"];
+  const onScroll = () => { if (window.scrollY > 10) finish(); };
+  function stopListening() { SKIP.forEach((t) => window.removeEventListener(t, finish)); window.removeEventListener("scroll", onScroll); }
+  SKIP.forEach((t) => window.addEventListener(t, finish, { passive: true }));
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  // wait for the layers (but never long), then start
+  const imgs = [...Object.values(R).map((r) => r.img), sparkles, ...labels];
+  const ready = Promise.all(imgs.map((im) => im.decode ? im.decode().catch(() => {}) : Promise.resolve()));
+  const tooSlow = new Promise((res) => setTimeout(() => res("slow"), 3000));
+  Promise.race([ready, tooSlow]).then((r) => {
+    if (finished) return;
+    if (r === "slow") { finish(); return; }
+    blimp.style.transform = "none";
+    const b = blimp.getBoundingClientRect();
+    flyFrom = Math.max(0, window.innerWidth - b.left + 24);
+    blimpAt(0);
+    start = performance.now();
+    raf = requestAnimationFrame(frame);
+  });
+  window.addEventListener("resize", () => { if (!finished) Object.values(R).forEach((r) => r.draw()); });
+})();
+
+// ---------- Flowing tag (the hanging Apply pennant waves like cloth) ----------
+// The pennant is redrawn on a canvas: the paper and the words are painted
+// once, then each frame is cut into thin vertical strips that ripple up and
+// down. The ripple is zero at the string and grows toward the tail, travels
+// along the cloth, and the slopes catch light / shade like folds. Hovering
+// calms it (smaller, slower ripples) so it's easy to click. Reduced motion:
+// a gentle, still bend.
+(() => {
+  const tag = document.querySelector(".blimp-tag");
+  const card = tag && tag.querySelector(".blimp-tag__card");
+  const text = card && card.querySelector(".blimp-tag__text");
+  if (!card || !text) return;
+  const root = document.documentElement;
+  const PAPER = "assets/apply-tag-pennant.webp";
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = document.createElement("canvas");
+  canvas.className = "blimp-tag__flow";
+  canvas.setAttribute("aria-hidden", "true");
+  card.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const src = document.createElement("canvas");
+  const sctx = src.getContext("2d");
+  const imgs = {};
+  let ready = false, W = 0, H = 0, PAD = 0, dpr = 1, raf = 0, flutter = 0, flutterTo = 0, phase = 1.9, prevT = 0;
+
+  const shown = () => true;   // it rides with the blimp, intro included
+  const loadImg = (url) => imgs[url] || (imgs[url] = new Promise((res) => {
+    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url;
+  }));
+
+  async function build() {
+    const img = await loadImg(PAPER);
+    if (!img) { tag.classList.remove("is-flowing"); return false; }
+    // the normal text is only made invisible (opacity) while flowing, so its
+    // real color, font and spacing can be read here at any time
+    const cs = getComputedStyle(text);
+    W = card.offsetWidth; H = card.offsetHeight;
+    if (!W || !H) return false;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    PAD = Math.round(H * .2);
+    const box = { x: text.offsetLeft, y: text.offsetTop, w: text.offsetWidth, h: text.offsetHeight };
+    const rot = (parseFloat(cs.rotate) || 0) * Math.PI / 180;
+    const fontPx = parseFloat(cs.fontSize);
+    const ls = parseFloat(cs.letterSpacing) || 0;
+    let words = text.textContent.trim();
+    if (cs.textTransform === "uppercase") words = words.toUpperCase();
+    const color = cs.color;
+
+    src.width = Math.round(W * dpr); src.height = Math.round(H * dpr);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, W, H);
+    sctx.drawImage(img, 0, 0, W, H);
+    sctx.save();
+    sctx.translate(box.x + box.w / 2, box.y + box.h / 2);
+    sctx.rotate(rot);
+    sctx.font = `${cs.fontWeight} ${fontPx}px ${cs.fontFamily}`;
+    sctx.textBaseline = "middle";
+    sctx.fillStyle = color;
+    sctx.globalCompositeOperation = "multiply";   // printed into the paper
+    const chars = [...words];
+    const widths = chars.map((c) => sctx.measureText(c).width);
+    const total = widths.reduce((a, b) => a + b, 0) + ls * (chars.length - 1);
+    let x = -total / 2;
+    chars.forEach((c, i) => { sctx.fillText(c, x, 0); x += widths[i] + ls; });
+    sctx.restore();
+
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round((H + PAD * 2) * dpr);
+    canvas.style.top = -PAD + "px"; canvas.style.height = H + PAD * 2 + "px";
+    tag.classList.add("is-flowing");
+    return true;
+  }
+
+  function draw(time) {
+    // the wave's position advances by speed x elapsed time, so changing the
+    // speed (on hover) never makes the cloth jump through its wave
+    const dt = prevT ? Math.min(.1, (time - prevT) / 1000) : 0; prevT = time;
+    flutter += (flutterTo - flutter) * .06;
+    const Wp = canvas.width, Hp = src.height, pad = PAD * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, Wp, canvas.height);
+    const amp = H * (.095 - .045 * flutter) * dpr;    // hover: about half the ripple
+    const speed = 2.1 - .8 * flutter;                    // and a bit slower
+    phase += dt * speed;
+    const step = Math.max(2, Math.round(2 * dpr));
+    const wave = (u) => {
+      const grow = Math.pow(u, .85);                       // still at the string, freest at the tail
+      return grow * (Math.sin(u * 6.6 - phase) + .35 * Math.sin(u * 12.5 - phase * 1.7 + 1.3));
+    };
+    for (let x = 0; x < Wp; x += step) {
+      const u = (x + step / 2) / Wp;
+      const dy = amp * wave(u);
+      ctx.drawImage(src, x, 0, step, Hp, x, pad + dy, step, Hp);
+      // light on the folds facing up, shade on the ones turning away
+      const slope = (wave(Math.min(1, u + .01)) - wave(u)) * 100;
+      // soft and warm, like watercolor shading rather than a 3D render
+      const a = Math.min(.08, Math.abs(slope) * .02);
+      if (a > .004) {
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.fillStyle = slope < 0 ? `rgba(255,250,240,${a})` : `rgba(110,85,60,${a * .8})`;
+        ctx.fillRect(x, 0, step, canvas.height);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+  }
+
+  let last = 0;
+  function loop(time) {
+    raf = 0;
+    if (!tag.classList.contains("is-flowing") || !shown() || document.hidden) return;
+    // 30 frames a second is plenty for slow cloth, and half the work
+    if (still.matches || time - last >= 32) { last = time; draw(still.matches ? 900 : time); }
+    if (!still.matches && window.scrollY < innerHeight * 2.5) raf = requestAnimationFrame(loop);
+  }
+  const kick = () => { if (!raf && ready) raf = requestAnimationFrame(loop); };
+  let key = "";
+  async function rebuild() {
+    if (!shown()) return;
+    // only redraw the cloth when something it shows actually changed
+    const k = [card.offsetWidth, card.offsetHeight, window.devicePixelRatio].join("|");
+    if (k === key && tag.classList.contains("is-flowing")) { kick(); return; }
+    if (await build()) { key = k; ready = true; kick(); }
+  }
+
+  tag.addEventListener("pointerenter", () => { flutterTo = 1; });
+  tag.addEventListener("pointerleave", () => { flutterTo = 0; });
+  tag.addEventListener("focus", () => { flutterTo = 1; });
+  tag.addEventListener("blur", () => { flutterTo = 0; });
+  new MutationObserver(rebuild).observe(root, { attributes: true, attributeFilter: ["class"] });   // the intro ending
+  window.addEventListener("resize", rebuild);
+  window.addEventListener("scroll", kick, { passive: true });
+  document.addEventListener("visibilitychange", kick);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(rebuild);
+})();
+
+
+// ---------- Depth: the drawing's layers shift with the mouse ----------
+// Only with a real mouse (no phones/tablets) and never with reduced motion.
+// After the page has loaded, the drawing is fetched as separate layers
+// (assets/hero/depth-*); stacked they look exactly like the flat skyline, so
+// they fade in unnoticed. Then each layer slides against the mouse by its own
+// amount (px at the window's edge): far sky least, then the ribbon, the blimp,
+// the buildings (with their hover cut-outs and links), the water most. Each
+// is scaled up just enough to cover its shift, eased in so nothing jumps.
+(() => {
+  const stage = document.querySelector(".hero .stage");
+  const box = stage && stage.querySelector(".depth");
+  if (!box) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const root = document.documentElement;
+  const DIR = "assets/hero/depth-";
+  // [file, x px, y px, sunset layer?]
+  const LAYERS = [
+    ["sky-blue.jpg", 3, 1.5], ["sky-pink.jpg", 3, 1.5, true],
+    ["ribbon-blue.webp", 6, 3], ["ribbon-pink.webp", 6, 3, true],
+    ["city.webp", 10, 5], ["front.webp", 15, 7]
+  ];
+  const CITY = 10, BLIMP = [8, 4];
+  const riders = [stage.querySelector(".paint"), stage.querySelector(".hotspots")].filter(Boolean);
+  const blimp = stage.querySelector(".blimp");
+  let els = [], tx = 0, ty = 0, x = 0, y = 0, on = 0, raf = 0, ready = false;
+
+  function load() {
+    els = LAYERS.map(([file, dx, dy, pink]) => {
+      const im = new Image(); im.alt = ""; im.decoding = "async"; im.src = DIR + file;
+      if (pink) im.className = "depth--pink";
+      im._d = [dx, dy];
+      box.appendChild(im);
+      return im;
+    });
+    Promise.all(els.map((im) => im.decode().catch(() => { throw new Error("depth layer failed"); })))
+      .then(() => { ready = true; box.classList.add("is-ready"); })
+      .catch(() => { box.remove(); });
+  }
+  const start = () => ("requestIdleCallback" in window ? requestIdleCallback(load, { timeout: 2000 }) : setTimeout(load, 500));
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+
+  function place(el, dx, dy, w, h) {
+    // scale about the centre so the shift never uncovers an edge
+    const s = 1 + on * Math.max((dx * 2.2) / w, (dy * 2.2) / h);
+    el.style.transform = `translate(${(x * dx).toFixed(2)}px, ${(y * dy).toFixed(2)}px) scale(${s.toFixed(4)})`;
+  }
+  function step() {
+    raf = 0;
+    if (!ready || root.classList.contains("intro-on")) return;
+    x += (tx * on - x) * .07; y += (ty * on - y) * .07;
+    const w = stage.offsetWidth, h = stage.offsetHeight;
+    for (const el of els) place(el, el._d[0], el._d[1], w, h);
+    for (const el of riders) place(el, CITY, CITY / 2, w, h);
+    if (blimp) { blimp.style.setProperty("--dx", (x * BLIMP[0]).toFixed(2) + "px"); blimp.style.setProperty("--dy", (y * BLIMP[1]).toFixed(2) + "px"); }
+    if (on < 1) on = Math.min(1, on + .03);
+    if (on < 1 || Math.abs(tx - x) > .002 || Math.abs(ty - y) > .002) raf = requestAnimationFrame(step);
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || window.scrollY > innerHeight * 2.4) return;
+    tx = -(e.clientX / innerWidth - .5) * 2;          // -1..1, against the mouse
+    ty = -(e.clientY / innerHeight - .5) * 2;
+    if (!raf) raf = requestAnimationFrame(step);
+  }, { passive: true });
+  root.addEventListener("pointerleave", () => { tx = ty = 0; if (!raf) raf = requestAnimationFrame(step); });
+})();

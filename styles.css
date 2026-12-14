@@ -1,8 +1,8 @@
 /* ===================== DevFest 2027 ===================== */
 :root {
   /* Colors sampled from the artwork */
-  --sky-day: #b6d2e8;      /* top edge of skyline-day-wide.jpg (middle) */
-  --sky-sunset: #a8989a;   /* top edge of skyline-sunset-wide.jpg (middle) */
+  --sky-day: #bee5ff;      /* top edge of skyline-home-blue.jpg */
+  --sky-sunset: #d1d6e4;   /* top edge of skyline-home.jpg (left) */
   --water-day: #60adaf;
   --water-sunset: #306265;
   --water-deep: #173638;
@@ -46,42 +46,41 @@ body {
 /* The art's top-edge colors, sampled left / middle / right, so the image's
    top edge blends straight into it. */
 .sky { position: absolute; inset: 0; display: none; }
-.sky--day    { background: linear-gradient(90deg, #adc9e2, var(--sky-day) 50%, #bed9ec); }
-.sky--sunset { background: linear-gradient(90deg, #a79fa6, var(--sky-sunset) 50%, #ac979a); opacity: var(--p); }
+.sky--day    { background: linear-gradient(90deg, var(--sky-day), #b8e3ff 25%, #c1e6ff 70%, var(--sky-day)); }
+.sky--sunset {
+  background: linear-gradient(90deg, var(--sky-sunset), #ccd3e3 25%, #dccfd5 70%, #ddcfd6);
+  opacity: var(--p);
+}
 
 /* ---------- Stage = the displayed 16:9 image ---------- */
-/* Hotspots, boat and blimp are positioned in % of the stage, so they stay
+/* Hotspots and blimp are positioned in % of the stage, so they stay
    locked to the drawing. The variables below are inherited by them too.
 
-   Landscape: the image COVERS the window, centered. Squarer windows lose some
-   of the outer left/right edges (the labeled buildings are at 22-74% of the
-   width, so they stay visible down to a 1:1 window). Ultrawide windows lose
-   sky and water, centered, but never more than:
-     --crop-top-max  from the top    (Tracks roof at 16.6%; antenna tip 5.7%)
-     --keep-bottom   kept at the bottom (building hotspots end at 91.1%)
+   Landscape: the image COVERS the window. Squarer windows lose some of the
+   left/right edges; the labeled buildings are at 43.6-96.2% of the width, so
+   the crop is weighted to the left (--focus-x: 0.95 of the hidden width comes
+   off the left) and they stay visible down to a 1:1 window. Ultrawide windows
+   lose sky and water, centered, but never more than:
+     --crop-top-max  from the top    (Schedule tower roof at 24%; spire tip 8%)
+     --keep-bottom   kept at the bottom (building hotspots end at 92%)
    If both can't fit, the top limit wins.
    Portrait: see the @container rule below. */
 .stage {
-  --crop-top-max: 0.163;
-  --keep-bottom: 0.915;
-  /* Blimp (see .blimp below). Width: 65% of the art, but at least 936px, and
-     never wider than the window. Its bottom stays above the drawn building
-     labels (the highest, FAQ, is 34% down; the blimp ends ~25% down). */
-  --blimp-w: 0.65;
+  --crop-top-max: 0.22;
+  --keep-bottom: 0.925;
+  --focus-x: 0.95;
+  /* Blimp (see .blimp below). Width: 56.7% of the art (its size in the
+     drawing), but at least 936px, and never wider than the window. Its bottom
+     stays above the drawn building labels (the highest, Schedule, is 27% down;
+     the blimp ends 25% down). */
+  --blimp-w: 0.567;
   --bw: min(max(var(--blimp-w) * var(--art-w), 936px), 96cqw);
-  /* 3% from the art's top, or just below the window's top when the sky is cropped */
-  --blimp-top: max(3%, -1 * var(--art-top) + 1.5cqh);
-  /* Boat (see .boat below). Visible water = the art's bottom 12% minus
-     whatever is cropped below the window. The hull is the lower third of the
-     boat image, so a boat up to 4.6x the water strip wide still floats with
-     the waterline at least halfway up the hull. --bdrift = side-to-side drift,
-     as a fraction of the boat's width. */
-  --water-vis: calc(0.12 * var(--art-h) - max(0px, var(--art-crop-bottom)));
-  --boat-w: clamp(140px, min(14cqw, 4.6 * var(--water-vis)), 300px);
-  --bdrift: 0.08;
+  /* 7.1% from the art's top (where it's drawn), or just below the window's
+     top when the sky is cropped */
+  --blimp-top: max(7.1%, -1 * var(--art-top) + 1.5cqh);
   --art-w: max(100cqw, 100cqh * 16 / 9);
   --art-h: calc(var(--art-w) * 9 / 16);
-  --art-left: calc((100cqw - var(--art-w)) / 2);
+  --art-left: calc((100cqw - var(--art-w)) * var(--focus-x));
   --art-overflow: calc(var(--art-h) - 100cqh);
   --art-top: calc(-1 * min(max(var(--art-overflow) / 2,
                                var(--art-overflow) - var(--art-h) * (1 - var(--keep-bottom))),
@@ -102,9 +101,6 @@ body {
 @container (width < 600px) {
   .stage {
     --bw: 96cqw;
-    /* boat: 28% of the screen; small drift so it clears the Schedule hotspot */
-    --boat-w: 28cqw;
-    --bdrift: 0.02;
   }
 }
 @container (aspect-ratio < 1) {
@@ -112,13 +108,17 @@ body {
     --art-w: 100cqw;
     --art-top: calc(100cqh - var(--art-h));
     /* the art is short here, so the blimp flies in the sky above it: its
-       bottom 5% down the art, above the antenna tip (5.7%). 5.4 = the blimp
+       bottom 5% down the art, above the spire tip (8%). 5.64 = the blimp
        image's width/height. */
-    --blimp-top: calc(5% - var(--bw) / 5.4);
+    --blimp-top: calc(5% - var(--bw) / 5.64);
   }
   .sky { display: block; }
-  /* No edge fade: the sky colors are the art's own top edge, so the join is
-     invisible; fading both stacked images would let day show through at sunset. */
+  /* The sky colors are the art's own top edge; a short fade at the top of the
+     drawing hides its paper grain and the ribbon where they meet. */
+  .skyline, .intro, .depth {
+    -webkit-mask-image: linear-gradient(transparent, #000 7%);
+    mask-image: linear-gradient(transparent, #000 7%);
+  }
 }
 .skyline {
   position: absolute;
@@ -129,7 +129,25 @@ body {
   user-select: none;
   -webkit-user-drag: none;
 }
+/* light blue at the top of the page, fading to the pink sunset as you scroll */
 .skyline--sunset { opacity: var(--p); }
+
+/* ---------- Depth (mouse parallax) ---------- */
+/* On computers with a mouse, script.js ("Depth") loads the drawing as
+   separate layers (assets/hero/depth-*: sky and ribbon in blue + pink,
+   the city with its labels, the water and bushes in front) after the page
+   has loaded. Stacked, they're identical to the flat skyline, so they fade
+   in unnoticed; then, as the mouse moves, each layer shifts against it by
+   a different amount (far sky least, water most) and is scaled up a hair
+   so no edge ever shows. The hover cut-outs and building links ride with
+   the city layer, so they stay on their buildings. */
+.depth { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.depth.is-ready { opacity: 1; }
+.depth img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
+.depth .depth--pink { opacity: var(--p); }      /* the sunset, as you scroll (like .skyline--sunset) */
+.hotspots { position: absolute; inset: 0; pointer-events: none; }
+.hotspots .hotspot { pointer-events: auto; }
+.paint, .hotspots { will-change: transform; }
 
 /* ---------- Clickable buildings ---------- */
 .hotspot {
@@ -140,151 +158,141 @@ body {
   font-size: 0;
   outline: none;
 }
-.hotspot::before {             /* soft glow on hover */
-  content: "";
-  position: absolute;
-  inset: -12%;
-  border-radius: 40%;
-  background: radial-gradient(closest-side, rgba(255, 233, 168, .55), transparent);
-  mix-blend-mode: screen;
-  opacity: 0;
-  transition: opacity .25s ease;
-}
-.hotspot::after {              /* little tag that pops up */
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  bottom: .5em;                /* inside the building, so it's never cropped */
-  transform: translate(-50%, 6px);
-  padding: .15em .7em;
-  font: 700 clamp(14px, 1.3vw, 20px)/1.4 var(--font-hand);
-  color: var(--ink);
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .2s ease, transform .2s ease;
-  pointer-events: none;
-}
-.hotspot:hover::before, .hotspot:focus-visible::before { opacity: 1; }
-.hotspot:hover::after,  .hotspot:focus-visible::after  { opacity: 1; transform: translate(-50%, 0); }
 
-/* Positions as % of the artwork (left, top, width, height).
-   Schedule overlaps About; it comes later in the HTML so it's on top. */
-.hotspot--about    { left: 22.7%; top: 48.3%; width: 9.4%;  height: 42.8%; }
-.hotspot--schedule { left: 28.3%; top: 75.2%; width: 10.5%; height: 15.9%; }
-.hotspot--tracks   { left: 43.3%; top: 16.6%; width: 6.0%;  height: 73.8%; }
-.hotspot--faq      { left: 67.9%; top: 34.2%; width: 5.5%;  height: 20.0%; }
-.hotspot--judges   { left: 66.2%; top: 54.2%; width: 6.6%;  height: 33.5%; }
-
-/* ---------- Sponsors boat (inside .stage) ---------- */
-/* --boat-w wide (set on .stage). Placed against the VISIBLE window, since the
-   art can be cropped:
-   - bottom: just above the window's bottom edge (or 1% up from the art's
-     bottom if that's visible). The hull is 59-92% down the image and the bob
-     (4% down) and rock stay inside the image's transparent bottom margin, so
-     nothing is ever cut off.
-   - left: 6% of the window (cqw), but pulled left if the hull's tip (91% of
-     the image width, plus drift) would reach the Schedule hotspot (28.3% of
-     the art); never so far left that the drift or the hover scale cuts it
-     off. (var(--art-left) converts window x to stage x.)
-   Three loops with unrelated durations so the motion never visibly repeats:
-   drift (side to side, on the link), bob (up/down) and rock (tilt) on the img.
-   They animate the separate translate/rotate properties, so the hover
-   `transform` still works on top of them. */
-.boat {
+/* ---------- Paint bloom (hovering / focusing a building) ---------- */
+/* Each labeled building is cut out of the drawing (.paint__b, in index.html).
+   Hovering or tabbing to its hotspot floods it with fresher, brighter paint
+   rising from the bottom (a growing radial mask, --r), the same watercolor
+   feel as the intro; leaving drains it back down. Without @property support
+   it simply switches on and off. */
+@property --r { syntax: "<percentage>"; inherits: false; initial-value: -15%; }
+.paint { position: absolute; inset: 0; pointer-events: none; }
+.paint__b {
   position: absolute;
-  width: var(--boat-w);
-  left: calc(max(var(--boat-w) * (var(--bdrift) + 0.03) + 2px,
-                 min(6cqw, var(--art-left) + 0.283 * var(--art-w)
-                           - var(--boat-w) * (0.91 + var(--bdrift)) - 2px))
-             - var(--art-left));
-  bottom: max(1%, var(--art-crop-bottom) + 2px);
-  z-index: 3;
-  animation: boat-drift 13.7s ease-in-out infinite;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .15));
-  pointer-events: none;        /* only the clipped img below catches the pointer */
-}
-.boat img {
-  width: 100%;
   display: block;
-  transform-origin: 50% 85%;
-  animation: boat-bob 3.3s ease-in-out infinite,
-             boat-rock 5.1s ease-in-out infinite;
-  transition: transform .25s ease;
-  /* Only the drawn boat (mast, sail, hull) is clickable/hoverable, not the
-     transparent corners of the image, so it never blocks a building hotspot
-     behind it (clicks still go to the link). Traced from boat-sponsors.png,
-     in % of the image. */
-  pointer-events: auto;
-  clip-path: polygon(44% 4%, 59% 4%, 65% 14%, 72% 19%, 82% 24%, 77% 31%, 68% 40%,
-                     60% 45%, 51% 50%, 51% 58%, 72% 63%, 91% 68%, 93% 84%, 79% 90%,
-                     71% 94%, 39% 94%, 32% 90%, 14% 85%, 9% 80%, 2% 69%, 9% 58%, 44% 58%);
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: saturate(1.7) brightness(1.1) contrast(1.05);
+  -webkit-mask-image: radial-gradient(160% 120% at 50% 100%, #000 var(--r), transparent calc(var(--r) + 18%));
+          mask-image: radial-gradient(160% 120% at 50% 100%, #000 var(--r), transparent calc(var(--r) + 18%));
+  transition: --r .8s cubic-bezier(.3, .7, .3, 1);
 }
-.boat:hover img, .boat:focus-visible img { transform: scale(1.08) rotate(-3deg); }
+.stage:has(.hotspot--tracks:is(:hover, :focus-visible))   .paint--tracks,
+.stage:has(.hotspot--about:is(:hover, :focus-visible))    .paint--about,
+.stage:has(.hotspot--schedule:is(:hover, :focus-visible)) .paint--schedule,
+.stage:has(.hotspot--sponsors:is(:hover, :focus-visible)) .paint--sponsors,
+.stage:has(.hotspot--speakers:is(:hover, :focus-visible)) .paint--speakers,
+.stage:has(.hotspot--faq:is(:hover, :focus-visible))      .paint--faq,
+.stage:has(.hotspot--judges:is(:hover, :focus-visible))   .paint--judges { --r: 150%; }
 
-@keyframes boat-drift {        /* +/- --bdrift of the boat's width */
-  0%, 100% { translate: 0 0; }
-  35%      { translate: calc(var(--bdrift) * 100%) 0; }
-  70%      { translate: calc(var(--bdrift) * -100%) 0; }
+/* Positions as % of the artwork (left, top, width, height), measured from
+   the light-blue labeled buildings in skyline-home.jpg. About sits in front of
+   the bottom of Tracks; it comes later in the HTML so it's on top. */
+.hotspot--tracks   { left: 43.7%; top: 52.9%; width: 8.3%;  height: 22.4%; }
+.hotspot--about    { left: 46.7%; top: 75.0%; width: 10.4%; height: 17.0%; }
+.hotspot--schedule { left: 64.3%; top: 24.0%; width: 4.4%;  height: 36.9%; }
+.hotspot--sponsors { left: 69.8%; top: 56.7%; width: 6.1%;  height: 30.4%; }
+.hotspot--speakers { left: 79.8%; top: 43.9%; width: 3.8%;  height: 35.4%; }
+.hotspot--faq      { left: 86.2%; top: 47.3%; width: 4.1%;  height: 11.6%; }
+.hotspot--judges   { left: 91.6%; top: 61.2%; width: 4.6%;  height: 26.9%; }
+
+/* ---------- Hero intro (first visit; script.js, "Hero intro") ---------- */
+/* While html.intro-on is set (by the little script in <head>), the finished
+   drawing, the sky fill, the countdown and the scroll hint are hidden and
+   .intro (paper) covers the art. script.js paints the drawing's own layers in
+   on top: pencil lines, then the sky, water, buildings and bushes as spreading
+   watercolor (canvas masks), the blimp flying in from the right with the
+   ribbon trailing behind it, then the labels inking in one by one. At the end
+   intro-on is removed (the finished drawing is identical underneath) and
+   .intro fades out. */
+html.intro-on .skyline,
+html.intro-on .depth,
+html.intro-on .paint,
+html.intro-on .scroll-hint { opacity: 0 !important; }
+html.intro-on .hero__sticky { background: #f3ecdd; }
+html.intro-on .sky { opacity: 0; transition: opacity 1.4s ease; }
+html.intro-on.intro-sky .sky--day { opacity: 1; }
+html.intro-on .blimp__text { opacity: 0; }
+html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right until it flies in (translate is used by its float) */
+.blimp__text { transition: opacity .6s ease; }
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #f3ecdd;          /* paper */
+  pointer-events: none;
+  transition: opacity .7s ease;
 }
-@keyframes boat-bob {          /* % of the boat's height */
-  0%, 100% { translate: 0 4%; }
-  50%      { translate: 0 -12%; }
+.intro.is-done { opacity: 0; }
+.intro > canvas, .intro > img.intro__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-@keyframes boat-rock {
-  0%, 100% { rotate: -4deg; }
-  50%      { rotate: 4deg; }
+.intro__label { position: absolute; display: block; opacity: 0; }
+.intro__label.is-in { animation: intro-ink .7s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes intro-ink {
+  0%   { opacity: 0; filter: blur(5px); transform: translateY(10%) scale(.88); }
+  55%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; filter: blur(0); transform: none; }
 }
+.intro__sparkles { opacity: 0; transition: opacity .8s ease; }
+.intro__sparkles.is-in { opacity: 1; }
 
 /* ---------- Blimp (inside .stage) ---------- */
-/* --bw wide (set on .stage). Flies from the center of the art (x 51%, just
-   right of the Tracks tower) to the window's left edge as you scroll. The start
-   is pulled left if the blimp would stick out past the window's right edge, so
-   it's never cut off. Landscape: in the art's sky, above the labeled buildings
-   (the Tracks label starts ~45% down, FAQ at 34%). Portrait: in the sky above
-   the art. cqw/cqh here = the window. */
+/* --bw wide (set on .stage). Starts at the window's right edge (blue sky) and
+   flies left as you scroll, while the sky fades to sunset, ending where it's
+   drawn in the art (x 5.55%). The end is moved into the window if the blimp
+   would stick out past either edge (squarer windows crop the art's left side),
+   so it's never cut off. Landscape: in the art's sky, above the labeled
+   buildings. Portrait: in the sky above the art. cqw/cqh here = the window. */
 .blimp {
   position: absolute;
   top: var(--blimp-top);
-  left: calc((1 - var(--p)) * min(51%, 100cqw - var(--art-left) - var(--bw) - 2cqw)
-             + var(--p) * (2cqw - var(--art-left)));
+  left: calc((1 - var(--p)) * (100cqw - var(--art-left) - var(--bw) - 2cqw)
+             + var(--p) * max(2cqw - var(--art-left),
+                              min(5.55%, 100cqw - var(--art-left) - var(--bw) - 2cqw)));
   width: var(--bw);
-  animation: float 5s ease-in-out infinite;
+  animation: float 4.6s ease-in-out infinite;
   z-index: 2;
   pointer-events: none;        /* decoration: never blocks a building link */
 }
 .blimp img { width: 100%; display: block; }
 /* The blimp is a size container, so cqw below = % of the blimp's width and the
-   text always fits the cream banner (left 33%, width 60%, top 30%, height 50%
-   of the image = 9.26cqw tall). */
+   text always fits the cream banner. The drawn banner waves and slopes down to
+   the right, so the text box (left 42%, width 50%, top 30%, height 46% of the
+   image = 8.1cqw tall) is tilted 5deg to run along it. */
 .blimp { container-type: inline-size; }
 .blimp__text {
   position: absolute;
-  left: 33%;
-  width: 60%;
+  left: 42%;
+  width: 50%;
   top: 30%;
-  height: 50%;
+  height: 46%;
+  rotate: 5deg;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-hand);
-  line-height: 1;
-  color: var(--ink);
+  /* Alice, in the teal of the drawn building labels, to match the drawing's
+     own lettering (DEVFEST, SCHEDULE...). Alice comes in one weight. */
+  font-family: "Alice", Georgia, serif;
+  line-height: 1.05;
+  color: #3990a8;
   white-space: nowrap;
 }
 /* Sizes scale with the blimp (cqw = % of its width). The text never shrinks
    below its minimum; instead the blimp is made big enough (see --bw): at
-   3.5cqw "89 days 04 hrs 12 min 45 sec" takes about 80% of the banner, and
-   the two-line form only shows when the blimp is 660px+ wide, where 3.5cqw is
-   already 23px+ (so the 24px minimum still fits). Numbers sit in fixed-width
+   3cqw "89 days 04 hrs 12 min 45 sec" takes about 80% of the banner, and
+   the two-line form only shows when the blimp is 660px+ wide, where 3cqw is
+   already 20px (so the 20px minimum still fits). Numbers sit in fixed-width
    slots (script.js .cd-num) so nothing jiggles as the seconds change. */
-.blimp__date  { font-size: clamp(18px, 3cqw, 40px); font-weight: 700; }
+.blimp__date  { font-size: clamp(16px, 2.6cqw, 36px); font-weight: 400; }
 .blimp__count {
-  font-size: clamp(24px, 3.5cqw, 58px);
-  font-weight: 700;
+  font-size: clamp(20px, 3cqw, 50px);
+  font-weight: 400;
   word-spacing: .12em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -297,12 +305,12 @@ body {
 }
 .cd-short { display: none; }
 /* Smaller blimp (< 660px, i.e. phones): one line, compact "89d 04h 12m 45s",
-   16px+ (at 6cqw it fills about 83% of the banner). */
+   14px+ (at 5cqw it fills about 75% of the banner). */
 @container (max-width: 659px) {
   .blimp__date { display: none; }
   .cd-long  { display: none; }
   .cd-short { display: inline; }
-  .blimp__count { font-size: clamp(16px, 6cqw, 30px); }
+  .blimp__count { font-size: clamp(14px, 5cqw, 26px); }
 }
 /* For screen readers only (the countdown's once-a-minute live region) */
 .sr-only {
@@ -316,9 +324,42 @@ body {
   white-space: nowrap;
   border: 0;
 }
-@keyframes float {
-  0%, 100% { translate: 0 0; }
-  50%      { translate: 0 -6px; }
+@keyframes float {             /* a bigger, livelier bob with a slight rock */
+  0%, 100% { translate: 0 0;      rotate: -.7deg; }
+  30%      { translate: 0 -9px;   rotate: .2deg; }
+  50%      { translate: 0 -14px;  rotate: .8deg; }
+  75%      { translate: 0 -5px;   rotate: 0deg; }
+}
+
+/* the blimp's share of the mouse depth (script.js, "Depth"); the intro's
+   fly-in sets an inline transform, which wins while it runs */
+.blimp { transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+
+/* ---------- Blimp movement: the banner flutters ---------- */
+/* The banner half of the drawing sits on its own layer and flaps on the tow
+   lines: skewY about where the lines meet it (38.5% across, halfway down)
+   leaves that edge in place, so the lines stay attached, while the tail
+   swings up and down. A different length from the bob (4.6s), so the two
+   never quite repeat together. */
+.blimp__body { clip-path: inset(0 61.5% 0 0); }
+.blimp__flag {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 38.5% 49%;
+  animation: flag-flutter 2.9s ease-in-out infinite;
+}
+.blimp .blimp__flag-img {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 38.4%);
+}
+@keyframes flag-flutter {
+  0%, 100% { transform: skewY(0deg); }
+  20%      { transform: skewY(2.4deg) scaleY(1.02); }
+  45%      { transform: skewY(-1.2deg) scaleY(.985); }
+  70%      { transform: skewY(1.6deg) scaleY(1.01); }
+  85%      { transform: skewY(-.5deg); }
 }
 
 .scroll-hint {
@@ -326,9 +367,11 @@ body {
   left: 50%;
   bottom: 2.5%;
   transform: translateX(-50%);
-  font: 700 22px var(--font-hand);
-  color: var(--cream);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  /* Alice, like the banner and the drawing's own lettering (one weight) */
+  font: 400 21px "Alice", Georgia, serif;
+  letter-spacing: .04em;
+  color: #fffaf0;
+  text-shadow: 0 1px 3px rgba(20, 70, 80, .45);
   opacity: calc(1 - var(--p) * 4);
   animation: nudge 1.6s ease-in-out infinite;
   z-index: 3;
@@ -489,13 +532,16 @@ body {
    scroll once it's in view and writes the letter in. --par = parallax
    strength (0 with reduced motion). */
 .about {
-  --about-top: #9ad8d4;          /* bottom edge of the hero drawing (its water) */
+  --about-top: #76b7ba;          /* bottom edge of the hero drawing (its water) */
   --about-bottom: var(--water-sunset);   /* the top of Tracks (.content--top) */
   --pencil: #638d9a;             /* the hero's outline color */
   --about-ink: #3d8b9e;          /* the hero's lettering color */
   --stat-ink: var(--about-ink);
   --about-head: "Alice", Georgia, serif;           /* scroll headings */
-  --about-body: "Quicksand", var(--font-body);    /* paragraphs, links, stats */
+  /* one typeface for the whole public site: Alice, like the drawing's own
+     lettering (it has a single weight, so no faux bold: see font-synthesis) */
+  --about-body: "Alice", Georgia, serif;          /* paragraphs, links, stats */
+  font-synthesis-weight: none;
   --p: 0;
   --end: 0;
   --par: 1;
@@ -506,15 +552,42 @@ body {
   color: var(--ink);
   font-family: var(--about-body);
 }
+/* ---------- Dive: open water between the skyline and About ---------- */
+.dive {
+  position: relative;
+  height: 17vh;
+  overflow: clip;
+  background: #76b7ba url("assets/about-grain.webp") 0 0 / 18vw auto;   /* the hero's water + paper grain */
+}
+/* a few small bubbles drifting up through it */
+.dive span {
+  position: absolute;
+  left: var(--x);
+  bottom: -30px;
+  width: var(--s);
+  aspect-ratio: 1;
+  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  opacity: 0;
+  animation: dive-rise var(--t) linear var(--d) infinite;
+}
+@keyframes dive-rise {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  15%  { opacity: .65; }
+  50%  { transform: translate(10px, -9vh); }
+  85%  { opacity: .5; }
+  100% { transform: translate(-4px, -18vh); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dive span { animation: none; opacity: .45; bottom: 40%; } }
+
 /* soft edge over the last 70px of the hero art */
-.about::before {
+.dive::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
   height: 70px;
-  background: linear-gradient(rgba(154, 216, 212, 0), var(--about-top));
+  background: linear-gradient(rgba(118, 183, 186, 0), var(--about-top));
   pointer-events: none;
 }
 
@@ -589,7 +662,7 @@ body {
 .about__fade--top {
   top: 0;
   height: 32vh;
-  background: linear-gradient(var(--about-top), rgba(154, 216, 212, 0));
+  background: linear-gradient(var(--about-top), rgba(118, 183, 186, 0));
   opacity: calc(1 - var(--p) * 10);
 }
 
@@ -1014,6 +1087,15 @@ body {
   text-underline-offset: 4px;
 }
 .scroll__link:hover { text-decoration-color: var(--about-ink); }
+/* "FAQ coming soon. Questions? Contact devfest@adicu.com", its own line under Apply now */
+.scroll__note {
+  flex-basis: 100%;
+  margin: .35em 0 0;
+  font: 600 .95em/1.4 var(--about-body);
+  color: var(--about-ink);
+}
+.scroll__buttons .scroll__note .scroll__link { margin: 0; font-size: 1em; }
+@media (max-width: 759px) { .scroll__note { grid-column: 1 / -1; text-align: center; } }
 
 /* split text: script.js wraps letters / words in these */
 .split-unit { display: inline-block; will-change: transform, opacity; }
@@ -2421,13 +2503,186 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
   text-shadow: 0 2px 0 var(--ink);
 }
 
+/* ===================== Apply tag (landing page) ===================== */
+/* "APPLY NOW ->" on a little pennant hanging from the blimp's belly on a
+   string, swaying; it goes to the Google Form, like About's "Apply now".
+   The pennant (assets/apply-tag-pennant.webp) is drawn in the banner's
+   cream paper and pencil. script.js ("Flowing tag") redraws it on a canvas
+   so the cloth waves and the words bend with it; without that it's this
+   still version. In the intro it flies in with the blimp, from the right. */
+.blimp-tag {
+  position: absolute;
+  left: 8.4%;                    /* the string hangs ~9% along the blimp, under its belly, */
+  top: 84%;                      /* so the tail clears the tall Schedule tower */
+  width: max(212px, 26cqw);
+  pointer-events: auto;
+  transform-origin: 3% 0;
+  animation: tag-swing 3.6s ease-in-out infinite;
+  text-decoration: none;
+}
+@keyframes tag-swing { 0%, 100% { rotate: 2.5deg; } 50% { rotate: -2.5deg; } }
+/* the pennant's top corner sits a little below its box: the string runs on
+   under the paper to it */
+.blimp-tag__string {
+  display: block;
+  width: 1.5px;
+  height: calc(max(18px, 2.6cqw) + max(11px, 1.4cqw));
+  margin-left: 3.2%;
+  margin-bottom: calc(-1 * max(11px, 1.4cqw));
+  background: #8a9a9e;
+}
+.blimp-tag__card {
+  position: relative;
+  display: block;
+  aspect-ratio: 640 / 250;
+  background: url("assets/apply-tag-pennant.webp") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(30, 80, 95, .16));
+  transition: translate .2s ease;
+}
+/* spaced capitals in the countdown's teal, printed into the paper like the
+   drawing's building labels (SCHEDULE, SPONSORS...), tilted up with the
+   first part of the pennant */
+.blimp-tag__text {
+  position: absolute;
+  left: 6%;
+  width: 66%;
+  top: 13%;
+  height: 70%;
+  rotate: -3deg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3990a8;
+  font: 400 max(15px, 1.9cqw)/1 "Alice", Georgia, serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+  transition: color .2s ease, letter-spacing .25s ease;
+}
+.blimp-tag:is(:hover, :focus-visible) .blimp-tag__card { translate: 0 -2px; }
+.blimp-tag:is(:hover, :focus-visible) { animation-play-state: paused; }   /* holds still while you aim at it */
+.blimp-tag:is(:hover, :focus-visible) .blimp-tag__text { letter-spacing: .18em; color: #2b7d94; }
+.blimp-tag:focus-visible { outline: none; }
+.blimp-tag:focus-visible .blimp-tag__text { text-decoration: underline 1.5px; text-underline-offset: .18em; }
+
+/* Flowing tag (script.js): a canvas draws the waving cloth; the still paper
+   and words underneath are made invisible (the link keeps its aria-label) */
+.blimp-tag__flow { position: absolute; left: 0; width: 100%; pointer-events: none; display: none; }
+.blimp-tag.is-flowing .blimp-tag__flow { display: block; }
+.blimp-tag.is-flowing .blimp-tag__card { background-image: none; }
+.blimp-tag.is-flowing:is(:hover, :focus-visible) .blimp-tag__card { translate: none; }
+/* hidden anyway; no transitions, so the canvas always reads the final style */
+.blimp-tag.is-flowing .blimp-tag__text { opacity: 0; transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .blimp-tag { animation: none; } }
+
+/* ===================== Coming soon ===================== */
+/* Sections marked data-soon="Name" in index.html aren't public yet: they're
+   hidden, and the links to them say "Name is coming soon" instead (script.js,
+   "Coming soon"). Delete a section's data-soon to launch it. */
+[data-soon] { display: none !important; }   /* until script.js removes them */
+.content--top:not(:has(> section:not([data-soon]))) { display: none; }
+
+/* In the hero, the blimp's banner says it: "Tracks" / "coming soon" */
+.blimp__note {
+  position: absolute;
+  left: 42%;
+  width: 50%;
+  top: 30%;
+  height: 46%;
+  rotate: 5deg;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: "Alice", Georgia, serif;
+  line-height: 1.05;
+  color: #3990a8;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.blimp__note b    { font-weight: 400; font-size: clamp(18px, 3.2cqw, 54px); }
+.blimp__note span { font-size: clamp(14px, 2.4cqw, 34px); font-style: italic; }
+@container (max-width: 659px) {
+  .blimp__note { flex-direction: row; gap: .35em; }
+  .blimp__note b, .blimp__note span { font-size: clamp(14px, 4.6cqw, 24px); }
+}
+.blimp.is-noting .blimp__note { opacity: 1; }
+.blimp.is-noting .blimp__text { opacity: 0; }
+/* a little shake of the banner when it changes */
+.blimp.is-noting { animation: float 4.6s ease-in-out infinite, blimp-nod .6s ease; }
+@keyframes blimp-nod {
+  0%, 100% { rotate: 0deg; }
+  30%      { rotate: -1.6deg; }
+  65%      { rotate: 1deg; }
+}
+
+/* Anywhere else (About's FAQ link): a small note at the bottom of the window */
+.soon-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  translate: -50% 1rem;
+  padding: .7rem 1.25rem .75rem;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #2c6f82;
+  font: 400 1.05rem/1.2 "Alice", Georgia, serif;
+  box-shadow: 0 6px 24px rgba(20, 60, 70, .25);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, translate .3s ease;
+}
+.soon-toast.is-in { opacity: 1; translate: -50% 0; }
+
+/* When About is the last section (everything after it is coming soon), its
+   water doesn't darken toward Tracks' green: it stays About's blue, and the
+   footer carries on in the same blue with the paper grain and teal lettering. */
+.about--last .about__darken,
+.about--last .about__fade--bottom { display: none; }
+.footer.footer--after-about {
+  background: #c9e9fe url("assets/about-grain.webp") 0 0 / 18vw auto;
+  color: #3d8b9e;
+  padding-top: 2.5rem;
+}
+.footer.footer--after-about p { font-family: "Alice", Georgia, serif; font-weight: 400; text-shadow: none; }
+.footer.footer--after-about .soon-list__items li { border-color: rgba(61, 139, 158, .55); }
+.soon-list { margin: 0 auto 2rem; max-width: 48rem; }
+.footer .soon-list__title {     /* .footer p would zero the margin */
+  margin: 0 0 1.1rem;
+  font: 400 clamp(1.35rem, 2.1vw, 1.7rem)/1.2 "Alice", Georgia, serif !important;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow: none !important;
+  opacity: .9;
+}
+.soon-list__items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soon-list__items li {
+  padding: .45rem 1.2rem .5rem;
+  border: 1px dashed rgba(246, 231, 200, .5);
+  border-radius: 999px;
+  font: 400 1.3rem/1.2 "Alice", Georgia, serif;
+}
+
 /* ===================== Reduced motion ===================== */
 /* No swimming, bobbing, drifting, parallax or bubble burst: script.js skips
    the burst and parallax, so the sponsors show their final layout. The
    countdown still updates. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .boat, .boat img, .blimp, .scroll-hint, .fish, .fish img, .bubble,
+  .blimp, .blimp__flag, .scroll-hint, .fish, .fish img, .bubble,
   .subway__sign, .reef__sign, .faq__bear img, .faq__glow, .reef__light span,
   .faq__item.is-lit .faq__q::after, .pearl::before, .faq__pool, .weed { animation: none; }
   .reef__fish { display: none; }
