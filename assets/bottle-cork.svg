@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="89.3 -30 60 80">
+<!-- message in a bottle (About): the cork. Made by gen-bottle.js -->
+<defs>
+  <linearGradient id="ck" gradientUnits="userSpaceOnUse" x1="95.3" y1="0" x2="143.3" y2="0">
+    <stop offset="0" stop-color="#b68b5f"/><stop offset=".35" stop-color="#d4ad80"/><stop offset=".7" stop-color="#e3c398"/><stop offset="1" stop-color="#c99f72"/>
+  </linearGradient>
+  <clipPath id="cc"><path d="M95.3 -20L99.3 44Q119.3 50 139.3 44L143.3 -20Z"/></clipPath>
+  <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.5"/></filter>
+</defs>
+<g filter="url(#wobble)">
+  <path d="M95.3 -20L99.3 44Q119.3 50 139.3 44L143.3 -20Z" fill="url(#ck)"/>
+  <g clip-path="url(#cc)" fill="#9b7049" opacity=".55"><circle cx="101.3" cy="37.4" r="1.4"/><circle cx="108.9" cy="26.3" r="1.8"/><circle cx="113.2" cy="27.6" r="2.1"/><circle cx="120.8" cy="23.7" r="1.9"/><circle cx="130.7" cy="-2" r="1.5"/><circle cx="126.8" cy="24.5" r="1"/><circle cx="125.9" cy="11.1" r="2.4"/><circle cx="130.4" cy="-8.9" r="1.7"/><circle cx="134.5" cy="23.9" r="1.9"/><circle cx="122.1" cy="36.9" r="2.4"/><circle cx="114.7" cy="3.5" r="2.2"/><circle cx="113.3" cy="-7.2" r="1.4"/><circle cx="116.7" cy="1.1" r="2.4"/><circle cx="121.4" cy="26.3" r="2.3"/><circle cx="103.4" cy="-0.1" r="1.8"/><circle cx="119.6" cy="8.4" r="1.2"/><circle cx="134" cy="-12.8" r="1.5"/><circle cx="113.7" cy="22.5" r="2.4"/><circle cx="119.8" cy="-6.4" r="1.5"/><circle cx="111.5" cy="5.1" r="1.6"/><circle cx="113.3" cy="14.8" r="1.9"/><circle cx="109.7" cy="36.6" r="1.6"/><circle cx="132.4" cy="20.8" r="1.9"/><circle cx="119.9" cy="13.3" r="2"/><circle cx="135.1" cy="7" r="2"/><circle cx="110.3" cy="18" r="1.5"/></g>
+  <path d="M95.3 -20L99.3 44Q119.3 50 139.3 44L143.3 -20Z" fill="none" stroke="#8a6545" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="119.3" cy="-20" rx="24" ry="6" fill="#e8cda6" stroke="#8a6545" stroke-width="3"/>
+  <ellipse cx="122.3" cy="-21" rx="12" ry="2.4" fill="#f3dfbf" opacity=".9"/>
+</g>
+</svg>
