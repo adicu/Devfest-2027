@@ -1260,7 +1260,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
    scrolls over it: Roaree, his bubbles in a loose cluster, then the bottle
    and the scroll (it unrolls and writes itself in once it's in view).
    script.js reveals each bubble as it comes into view. */
-@media (max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (prefers-reduced-motion: reduce) {
+@media (max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (max-aspect-ratio: 1/1), (prefers-reduced-motion: reduce) {
   .about { height: auto; }
   .about__hold { height: auto; }
   .about__content {
@@ -1336,9 +1336,52 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   /* it unrolls by itself once it's well into view (script.js adds
      .is-open), and rolls up again once it's back below the window */
   .scroll { transition: --u .5s ease-in-out; }
-  .scroll.is-open { transition: --u 1.2s cubic-bezier(.45, .05, .3, 1) .15s; }
+  .scroll.is-open { transition: --u .55s cubic-bezier(.45, .05, .3, 1); }   /* phones: a quick unroll */
   .scroll__paper { padding: 2em 1.6em 1.8em; }
   .scroll__title { font-size: 2.1em; }
+}
+/* the same one column on tablets held upright (700px+ wide): everything a
+   size up, so it fills the screen instead of looking like a phone layout */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .about__den { max-width: 620px; }
+  .about__stats { max-width: 640px; height: min(90vw, 700px); }
+  .stat { --size: calc(clamp(120px, 21vw, 190px) * var(--k, 1)); }
+  .stat__big { font-size: calc(var(--size) * .17); }      /* text grows with its bubble */
+  .stat__small { font-size: calc(var(--size) * .085); }
+  .about__card { width: min(100%, 700px); font-size: 19px; }
+}
+
+/* Phones / one column: the letter's opening runs on the GPU, so it stays
+   smooth even when the page is busy (script.js, "the letter writes itself
+   in"). The paper stretches open from the top roller (scaleY) while the
+   bottom roller slides down with it (--sh = the scroll's height, set by
+   script.js); then the blocks (each heading, each paragraph, the buttons)
+   fade up one after another (.is-in, staggered with transition-delay). No
+   clip-path / --u animation here. With reduced motion it's just shown. */
+@media (prefers-reduced-motion: no-preference) {
+  @media (max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (max-aspect-ratio: 1/1) {
+    .scroll, .scroll.is-open { --u: 1; }
+    .scroll__paper {
+      clip-path: none;
+      transform: scaleY(.04);
+      transform-origin: 50% 0;
+      transition: transform .55s cubic-bezier(.45, .05, .3, 1);
+    }
+    .scroll.is-open .scroll__paper { transform: none; }
+    .scroll__roll--bottom {
+      top: 0;
+      transform: translateY(0);
+      transition: transform .55s cubic-bezier(.45, .05, .3, 1);
+    }
+    .scroll.is-open .scroll__roll--bottom { transform: translateY(var(--sh, 0px)); }
+    .scroll [data-split], .scroll .scroll__actions {
+      opacity: 0;
+      transform: translateY(.7em);
+      transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .3, 1);
+    }
+    .scroll .is-in { opacity: 1; transform: none; }
+    .scroll .scroll__actions:not(.is-in) { pointer-events: none; }
+  }
 }
 
 /* ===================== SPEAKERS & JUDGES (subway) ===================== */

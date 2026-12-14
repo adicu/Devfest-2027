@@ -1912,7 +1912,7 @@
 (() => {
   const about = document.querySelector(".about");
   if (!about) return;
-  const flowQuery = window.matchMedia("(max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (prefers-reduced-motion: reduce)");
+  const flowQuery = window.matchMedia("(max-width: 759px), (max-height: 559px), (max-width: 1023px) and (max-height: 719px), (max-aspect-ratio: 1/1), (prefers-reduced-motion: reduce)");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const seg = (v, a, b) => clamp01((v - a) / (b - a));
@@ -1986,9 +1986,17 @@
     return [r.left + r.width / 2 + m * Math.sin(t), r.top + r.height / 2 - m * Math.cos(t)];
   };
   let isOpen = false;
+  // phones: the bottom roller slides down by the scroll's height
+  let sh = "";
+  const measureScroll = () => {
+    if (wide) return;
+    const v = scroll.offsetHeight + "px";
+    if (v !== sh) { sh = v; scroll.style.setProperty("--sh", v); }
+  };
   function setOpen(open) {
     if (open === isOpen) return;
     isOpen = open;
+    if (open) measureScroll();
     scroll.classList.toggle("is-open", open);
     bottle.classList.toggle("is-open", open);
     if (open) { const [x, y] = mouthOf(bottle); blowAt(x, y, 6); }   // pop!
@@ -2003,10 +2011,24 @@
   // spread over it, so they still come in order: "Who is ADI?", its words,
   // "About DevFest", its words, the FAQ link. Rolled back up, the words fade
   // out quickly.
-  const WRITE = 2800;
+  const WRITE = 2800, WRITE_PHONE = 1000;      // phones: quicker, so it's readable right away
   let letter = 0, letterGoal = 0, letterStart = 0, letterRaf = 0, letterLast = 0;
-  let drawnLp = -1;
+  let drawnLp = -1, phoneIn = null;
+  // phones / one column: whole blocks fade up in turn, by CSS (see styles.css,
+  // "the letter's opening runs on the GPU"), instead of word by word in JS
+  const blocks = [...splits.map((sp) => sp), ...pieces].sort((a, b) => a.from - b.from).map((x) => x.el);
+  function phoneLetter() {
+    const on = letterGoal === 1 || reduceMotion.matches;
+    if (on === phoneIn) return;
+    phoneIn = on;
+    for (const sp of splits) sp.units.forEach((u) => setUnit(u, 1, sp.mode));   // words themselves fully shown
+    blocks.forEach((el, i) => {
+      el.style.transitionDelay = on ? (.45 + i * .13).toFixed(2) + "s" : "0s";
+      el.classList.toggle("is-in", on);
+    });
+  }
   function drawLetter() {
+    if (!wide) { phoneLetter(); return; }
     const lp = reduceMotion.matches ? 1 : .12 + .5 * letter;
     if (lp === drawnLp) return;                 // nothing changed (e.g. just scrolling)
     drawnLp = lp;
@@ -2025,7 +2047,7 @@
   function tickLetter(now) {
     const dt = letterLast ? now - letterLast : 0;
     letterLast = now;
-    if (letterGoal) { if (now >= letterStart) letter = Math.min(1, letter + dt / WRITE); }
+    if (letterGoal) { if (now >= letterStart) letter = Math.min(1, letter + dt / (wide ? WRITE : WRITE_PHONE)); }
     else letter = Math.max(0, letter - dt / 400);
     drawLetter();
     letterRaf = letter !== letterGoal ? requestAnimationFrame(tickLetter) : 0;
@@ -2033,9 +2055,10 @@
   }
   function setLetter(open) {
     letterGoal = open ? 1 : 0;
+    if (!wide) { drawLetter(); return; }        // phones: CSS does the timing
     // wait for the unroll to start (wide, it first slides out of the bottle)
-    // (phones: after the unroll has finished, so the two don't compete)
-    if (open) letterStart = performance.now() + (wide ? 1050 : 1350);
+    // (phones: as the quick unroll finishes, so the two don't compete)
+    if (open) letterStart = performance.now() + (wide ? 1050 : 500);
     if (!letterRaf) { letterLast = 0; letterRaf = requestAnimationFrame(tickLetter); }
   }
 
@@ -2266,7 +2289,9 @@
     fitDen();
     fitCard();
     for (const s of splits) s.units.forEach((u) => { u._q = undefined; });
-    drawnLp = -1;                                // redraw the letter for the new layout
+    drawnLp = -1; phoneIn = null; sh = "";       // redraw the letter for the new layout
+    for (const el of blocks) { el.classList.remove("is-in"); el.style.transitionDelay = ""; }
+    measureScroll();
     request();
   }
   if (flowQuery.addEventListener) flowQuery.addEventListener("change", onMode);
@@ -2276,7 +2301,7 @@
     new IntersectionObserver(([e]) => about.classList.toggle("is-visible", e.isIntersecting)).observe(about);
   }
   window.addEventListener("scroll", request, { passive: true });
-  window.addEventListener("resize", () => { fitCard(); request(); });
+  window.addEventListener("resize", () => { fitCard(); measureScroll(); request(); });
   if (document.fonts) document.fonts.ready.then(() => { fitCard(); request(); });
   fitCard();
   update();
