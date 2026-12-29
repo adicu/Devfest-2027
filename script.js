@@ -199,8 +199,11 @@
 (() => {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
+  const schedule = document.querySelector(".schedule");
 
   let ticking = false, scrollable = 0, last = "";
+  // the Schedule cave is within half a screen of view (IntersectionObserver below)
+  let scheduleNear = false, scheduleDirty = true;
   // the hero's scroll length, measured once (and on resize), not every frame
   const measure = () => { scrollable = hero.offsetHeight - window.innerHeight; };
   measure();
@@ -216,9 +219,51 @@
     // set on the hero (everything that uses it is inside), not the whole
     // page, and only when it changes: past the hero it stays at 1, so the
     // rest of the page scrolls without restyling anything
-    if (eased === last) return;
-    last = eased;
-    hero.style.setProperty("--p", eased);
+    if (eased !== last) {
+      last = eased;
+      hero.style.setProperty("--p", eased);
+    }
+
+    // Schedule crystals (only while the cave is near the screen, plus one
+    // last update as it leaves, so the rest of the page still scrolls
+    // without extra work). The glow builds over most of a screen of scrolling
+    // as the cave rises into view, holds while it's on screen, then eases
+    // back out as it scrolls away. Reduced motion skips the ramp.
+    if (schedule && (scheduleNear || scheduleDirty)) {
+      scheduleDirty = false;
+      const rect = schedule.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      let glow;
+      if (reduceMotion.matches) {
+        glow = rect.top < vh * 0.85 && rect.bottom > vh * 0.12 ? 1 : 0;
+      } else {
+        const rise = (vh - rect.top) / (vh * 0.8);
+        const leave = rect.bottom / (vh * 0.6);
+        const t = Math.min(1, Math.max(0, Math.min(rise, leave)));
+        // Ease out: the light comes up early enough to see, then finishes
+        // slowly instead of sitting near-off for most of the scroll.
+        glow = 1 - (1 - t) * (1 - t);
+      }
+      schedule.style.setProperty("--crystal", glow.toFixed(3));
+
+      // The sign stays raised until the cave is well on screen, then the
+      // left side drops into place as you arrive. It stays there once
+      // settled. Scrolling back above the section lifts it again.
+      // Reduced motion leaves it at rest.
+      let sign = 1;
+      if (!reduceMotion.matches) {
+        // It finishes dropping with the cave's top 16% down the screen, or,
+        // if the page ends too soon to scroll that far (phones, while the
+        // sections after it are "coming soon"), wherever the cave stops.
+        const maxScroll = document.documentElement.scrollHeight - vh;
+        const endTop = rect.top - (maxScroll - window.scrollY);
+        const full = Math.max(vh * 0.16, endTop);
+        const drop = (full + vh * 0.34 - rect.top) / (vh * 0.34);
+        const u = Math.min(1, Math.max(0, drop));
+        sign = 1 - (1 - u) * (1 - u) * (1 - u);
+      }
+      schedule.style.setProperty("--sign", sign.toFixed(3));
+    }
   }
 
   function onScroll() {
@@ -226,6 +271,16 @@
       ticking = true;
       requestAnimationFrame(update);
     }
+  }
+
+  if (schedule && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      scheduleNear = entries[0].isIntersecting;
+      scheduleDirty = true;            // one more update as it arrives / leaves
+      onScroll();
+    }, { rootMargin: "50% 0px" }).observe(schedule);
+  } else {
+    scheduleNear = true;
   }
 
 
