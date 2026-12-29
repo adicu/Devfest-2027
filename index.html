@@ -33,14 +33,12 @@
   <link rel="preload" as="image" href="assets/skyline-home-blue.jpg"
         imagesrcset="assets/skyline-home-blue-1920.jpg 1920w, assets/skyline-home-blue-2560.jpg 2560w, assets/skyline-home-blue.jpg 3840w"
         imagesizes="(max-aspect-ratio: 1/1) 70vh, (max-aspect-ratio: 16/9) 178vh, 100vw" />
-  <!-- The FAQ's bar and number states, so they never flash in. Off while the
-       FAQ is "coming soon"; put these back when it launches.
+  <!-- The FAQ's bar and number states, so they never flash in -->
   <link rel="preload" as="image" href="assets/faq-pill-hover.webp" />
   <link rel="preload" as="image" href="assets/faq-pill-open.webp" />
   <link rel="preload" as="image" href="assets/faq-panel-joined.webp" />
   <link rel="preload" as="image" href="assets/faq-dot.webp" />
   <link rel="preload" as="image" href="assets/faq-dot-lit.webp" />
-  -->
 </head>
 <body>
 
@@ -347,11 +345,9 @@
                   <a class="letter-btn letter-btn--main" href="https://forms.gle/iM6JtCyZYH7maj9S7" target="_blank" rel="noopener" aria-label="Apply now (opens in a new tab)"><svg class="letter-btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.9 18.3zM14 6.8l3.2 3.2"/></svg>Apply now</a>
                   <!-- Devpost (https://columbia-devfest-2027.devpost.com) and Discord
                        (https://discord.com/invite/VTb3XV5FQ) buttons are taken out until
-                       launch; see git history for their markup. When the FAQ goes
-                       live, the line below can say <a class="scroll__link"
-                       href="#faq">Got questions? See the FAQ</a> again. -->
+                       launch; see git history for their markup. -->
                   <!-- on its own line under Apply now -->
-                  <p class="scroll__note">FAQ coming soon. Questions? Contact <a class="scroll__link" href="mailto:devfest@adicu.com">devfest@adicu.com</a></p>
+                  <p class="scroll__note"><a class="scroll__link" href="#faq">Got questions? See the FAQ</a></p>
                 </div>
               </div>
             </div>
@@ -392,15 +388,7 @@
     </div>
   </section>
 
-  <!-- ============ COMING SOON ============
-       A section wrapped in <template data-soon="Name" data-id="its-id"> is
-       hidden for now (and none of its images download): links to it (the
-       hero's buildings) say "Name is coming soon" instead of jumping, and
-       the footer lists it under "Coming soon". To launch a section, delete
-       its <template ...> and </template> lines, keeping the section inside.
-       (script.js, "Coming soon"; styles.css, "Coming soon".) -->
   <div class="content content--top">
-    <template data-soon="Tracks" data-id="tracks">
     <section id="tracks" class="tracks-section" aria-labelledby="tracks-title">
       <h2 class="sr-only" id="tracks-title">Tracks</h2>
       <div class="tracks-scene">
@@ -417,7 +405,6 @@
         <button class="tracks-hotspot tracks-hotspot--5" type="button" data-track-toggle="5" aria-label="Show Track 5" aria-pressed="false"></button>
       </div>
     </section>
-    </template>
 
   </div>
 
@@ -471,7 +458,6 @@
        train = SPEAKERS), the pillar, the near track (right-bound train =
        JUDGES). While the section is on screen, script.js rolls one train
        through at a time, car by car; the next one comes in as it leaves. -->
-  <template data-soon="Speakers &amp; Judges" data-id="judges">
   <section id="judges" class="subway" aria-labelledby="judges-title">
     <h2 class="subway__sign" id="judges-title">
       <img src="assets/sign-speakers-judges.png" alt="Speakers &amp; Judges" />
@@ -541,10 +527,8 @@
       </button>
     </div>
   </section>
-  </template>
 
   <!-- ============ SPONSORS: underwater ============ -->
-  <template data-soon="Sponsors" data-id="sponsors">
   <section id="sponsors" class="sea" aria-labelledby="sponsors-title">
     <!-- Big bubbles rising out of the sea into the subway section above
          (twinned with .rising--subway there; script.js fills both). -->
@@ -598,14 +582,12 @@
       </div>
     </div>
   </section>
-  </template>
 
   <!-- ============ FAQ: the reef ============ -->
   <!-- The reef painting sits at the bottom; the questions float in the open
        water above it. One answer opens at a time; the anglerfish bear swims
        to the question you're on and lights its number with its lantern.
        script.js draws the dashed path between the numbers. -->
-  <template data-soon="FAQ" data-id="faq">
   <section id="faq" class="reef" aria-labelledby="faq-title">
     <h2 class="reef__sign" id="faq-title">
       <img src="assets/sign-faq.png" alt="FAQ" />
@@ -704,15 +686,9 @@
       </ol>
     </div>
   </section>
-  </template>
   </main>
 
   <footer class="footer">
-    <!-- filled in by script.js from the data-soon sections; hidden when none are left -->
-    <div class="soon-list" hidden>
-      <p class="soon-list__title">Coming soon</p>
-      <ul class="soon-list__items"></ul>
-    </div>
     <p>DevFest 2027</p>
   </footer>
   <!-- "X is coming soon" note (script.js, "Coming soon") -->
