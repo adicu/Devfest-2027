@@ -75,6 +75,14 @@
              ("Depth") on computers with a mouse, after the page loads -->
         <div class="depth" aria-hidden="true"></div>
 
+        <!-- Water tint: the drawing's water is teal; these two layers recolor
+             it, light sky blue by day and a dusky periwinkle at sunset, with
+             the brushwork still showing through. Masked to the water only
+             (hero/water.webp minus hero/bushes.webp), so nothing else changes
+             (styles.css, "Water tint"). -->
+        <div class="water-tint water-tint--hue" aria-hidden="true"></div>
+        <div class="water-tint water-tint--lift" aria-hidden="true"></div>
+
         <!-- Hover "paint bloom": each labeled building, cut out of the drawing
              (buildings + pencil lines + label), sits over the art; hovering or
              focusing its hotspot floods it with brighter paint from the bottom
@@ -163,8 +171,8 @@
        up and lean away from the cursor); click the open water to blow
        bubbles; click Roaree or the turtle (script.js, "Bubble play"). -->
   <!-- Open water between the skyline and About, so you sink in for a moment
-       before the About scene starts (styles.css, "Dive"). Its color is the
-       hero's water (--about-top), which About's top fade continues. -->
+       before the About scene starts (styles.css, "Dive"). It runs from the
+       (tinted) hero water's color into About's light blue. -->
   <div class="dive" aria-hidden="true">
     <span style="--x: 14%; --s: 14px; --t: 9s;  --d: -2s"></span>
     <span style="--x: 31%; --s: 9px;  --t: 7s;  --d: -5s"></span>

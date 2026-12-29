@@ -5,6 +5,17 @@
   --sky-sunset: #d1d6e4;   /* top edge of skyline-home.jpg (left) */
   --water-day: #60adaf;
   --water-sunset: #306265;
+  /* Hero water tint (styles.css "Water tint"): a `color` blend for the hue
+     and a `screen` blend to lighten, crossfaded day -> sunset with --p.
+     Day reads ~#b8e0fb; sunset a warmer, dusky ~#b8c3f4. */
+  --water-hue-day: #6cc4fa;
+  --water-lift-day: #a0a0a0;
+  --water-hue-sunset: #8c9be0;
+  --water-lift-sunset: #606060;
+  /* the tinted water's color along the art's bottom edge at sunset (where the
+     page continues into the Dive and About), and About's own top color */
+  --hero-water-edge: #b3c0f0;
+  --about-paper: #c9e8fe;
   --water-deep: #173638;
   --ink: #1d2a44;          /* the dark outline color */
   --cream: #f6e7c8;        /* banner / window glow */
@@ -161,6 +172,46 @@ body {
 .depth.is-ready { opacity: 1; }
 .depth img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
 .depth .depth--pink { opacity: var(--p); }      /* the sunset, as you scroll (like .skyline--sunset) */
+
+/* ---------- Water tint ---------- */
+/* The drawing's water is teal (in the images themselves). Two layers over it
+   recolor it without touching the files: --hue (mix-blend-mode: color) takes
+   the hue of the tint but keeps the drawing's light and dark, so the brush
+   texture and reflections stay; --lift (screen) lightens it. Their colors
+   crossfade from day to sunset with --p. Masked to the water only: the water
+   cut-out minus the bushes cut-out (so the bushes in front keep their green).
+   On computers with a mouse they ride with the water's depth layer
+   (script.js, "Depth"). Hidden during the intro (see "Hero intro").
+   Browsers only load mask images for pages served over http(s), so it's
+   switched on by script.js (html.water-tinted) only then: a page opened
+   straight from disk shows the drawing's own teal water, with no errors. */
+.water-tint { display: none; }
+.water-tinted .water-tint {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity .6s ease;
+  -webkit-mask-image: url("assets/hero/water.webp"), url("assets/hero/bushes.webp");
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: source-out;
+  mask-image: url("assets/hero/water.webp"), url("assets/hero/bushes.webp");
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: subtract;
+}
+.water-tint--hue {
+  mix-blend-mode: color;
+  background: var(--water-hue-day);
+  background: color-mix(in srgb, var(--water-hue-sunset) calc(var(--p) * 100%), var(--water-hue-day));
+}
+.water-tint--lift {
+  mix-blend-mode: screen;
+  background: var(--water-lift-day);
+  background: color-mix(in srgb, var(--water-lift-sunset) calc(var(--p) * 100%), var(--water-lift-day));
+}
+@media (hover: hover) and (pointer: fine) { .water-tint { will-change: transform; } }
 .hotspots { position: absolute; inset: 0; pointer-events: none; }
 .hotspots .hotspot { pointer-events: auto; }
 /* ready to move with the mouse: computers only (on phones these would be two
@@ -225,6 +276,7 @@ body {
    .intro fades out. */
 html.intro-on .skyline,
 html.intro-on .depth,
+html.intro-on .water-tint,
 html.intro-on .paint,
 html.intro-on .scroll-hint { opacity: 0 !important; }
 html.intro-on .hero__sticky { background: #f3ecdd; }
@@ -740,7 +792,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
    scroll once it's in view and writes the letter in. --par = parallax
    strength (0 with reduced motion). */
 .about {
-  --about-top: #76b7ba;          /* bottom edge of the hero drawing (its water) */
+  --about-top: var(--about-paper);   /* where the Dive leaves off: About's own light blue */
   --about-bottom: #d5f4ff;       /* where the bottom fade ends: the top edge of
                                     Tracks' background (tracksv2.png, row 0 average) */
   --pencil: #638d9a;             /* the hero's outline color */
@@ -765,8 +817,13 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .dive {
   position: relative;
   height: 17vh;
-  overflow: clip;
-  background: #76b7ba url("assets/about-grain.webp") 0 0 / 18vw auto;   /* the hero's water + paper grain */
+  /* clip sideways only: its soft top edge (::before) sits just above it,
+     over the bottom of the hero art */
+  overflow-x: clip;
+  overflow-y: visible;
+  /* paper grain over a fade from the (tinted) hero water into About's light blue */
+  background: url("assets/about-grain.webp") 0 0 / 18vw auto,
+              linear-gradient(var(--hero-water-edge), var(--about-paper));
 }
 /* a few small bubbles drifting up through it */
 .dive span {
@@ -796,7 +853,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   right: 0;
   bottom: 100%;
   height: 70px;
-  background: linear-gradient(rgba(118, 183, 186, 0), var(--about-top));
+  background: linear-gradient(transparent, var(--hero-water-edge));
   pointer-events: none;
 }
 
@@ -871,7 +928,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .about__fade--top {
   top: 0;
   height: 32vh;
-  background: linear-gradient(var(--about-top), rgba(118, 183, 186, 0));
+  background: linear-gradient(var(--about-top), transparent);
   opacity: calc(1 - var(--p) * 10);
 }
 

@@ -195,6 +195,10 @@
   });
 })();
 
+// Hero water tint (styles.css, "Water tint"): its mask images only load
+// over http(s), so it's left off for a page opened straight from disk.
+if (location.protocol !== "file:") document.documentElement.classList.add("water-tinted");
+
 // DevFest 2027 - scroll-driven day -> sunset
 (() => {
   const root = document.documentElement;
@@ -2733,6 +2737,8 @@
   ];
   const CITY = 10, BLIMP = [8, 4];
   const riders = [stage.querySelector(".paint"), stage.querySelector(".hotspots")].filter(Boolean);
+  const FRONT = LAYERS[LAYERS.length - 1];   // the water + bushes layer
+  const tints = [...stage.querySelectorAll(".water-tint")];   // ride with the water
   const blimp = stage.querySelector(".blimp");
   let els = [], tx = 0, ty = 0, x = 0, y = 0, on = 0, raf = 0, ready = false;
 
@@ -2763,6 +2769,7 @@
     const w = stage.offsetWidth, h = stage.offsetHeight;
     for (const el of els) place(el, el._d[0], el._d[1], w, h);
     for (const el of riders) place(el, CITY, CITY / 2, w, h);
+    for (const el of tints) place(el, FRONT[1], FRONT[2], w, h);
     if (blimp) { blimp.style.setProperty("--dx", (x * BLIMP[0]).toFixed(2) + "px"); blimp.style.setProperty("--dy", (y * BLIMP[1]).toFixed(2) + "px"); }
     if (on < 1) on = Math.min(1, on + .03);
     if (on < 1 || Math.abs(tx - x) > .002 || Math.abs(ty - y) > .002) raf = requestAnimationFrame(step);
