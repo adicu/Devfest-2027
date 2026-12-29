@@ -148,17 +148,17 @@
        stay on it a moment), then scrolls on with the page. The only reveal: once the bottle is well into view it uncorks and
        its scroll unrolls and writes itself in ("Who is ADI?", then "About
        DevFest"; on a timer, so you can stop and read). Below the scene is a
-       stretch of open water where it darkens into Tracks (script.js, "About
-       scene").
+       stretch of open water where it fades into Tracks' light blue
+       (script.js, "About scene").
        Wide screens: side by side (Roaree left, the letter right). Phones /
        short windows / reduced motion: one column (Roaree on his rock, the
        bubbles, then the scroll).
        Nothing sits in a grid: Roaree, the bottle, the scroll and the bubbles
        float where they are and drift.
        Three stacked layers, back to front: .about__stage (your background,
-       pencil sparkles, rising bubbles, the turtle), .about__content (Roaree's
-       island, the bottle + scroll, stats), .about__fore (darkening, the fade
-       into Tracks, paper grain).
+       pencil sparkles, rising bubbles, the turtle, the fade into Tracks),
+       .about__content (Roaree's island, the bottle + scroll, stats),
+       .about__fore (pop effects, paper grain).
        Interactive: click the bottle for bubbles; pop any bubble (stat bubbles blow back
        up and lean away from the cursor); click the open water to blow
        bubbles; click Roaree or the turtle (script.js, "Bubble play"). -->
@@ -220,11 +220,12 @@
         </div>
       </div>
       <div class="about__fade about__fade--top"></div>
+      <!-- the background fades into Tracks' light blue at the very end:
+           back here, behind the scroll and Roaree, never over them -->
+      <div class="about__fade about__fade--bottom"></div>
     </div>
 
     <div class="about__fore" aria-hidden="true">
-      <div class="about__darken"></div>
-      <div class="about__fade about__fade--bottom"></div>
       <div class="about__fx"></div>
       <!-- the hero's paper grain, over the whole scene (lifted from the
            hero drawing itself), so everything reads as one painting -->

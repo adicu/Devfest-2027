@@ -32,7 +32,7 @@
     const last = sections[sections.length - 1];
     if (last && last.id === "about") {
       footer.classList.add("footer--after-about");
-      last.classList.add("about--last");   // no darkening into Tracks' green water
+      last.classList.add("about--last");   // no fade into Tracks: About's blue carries on
     }
   }
   if (!soon.length) return;
@@ -1961,8 +1961,8 @@
 // p = how far you are through #about after its top reaches the top of the
 // window (0) until its bottom reaches the bottom (1): the water drifts a
 // little (parallax) the whole way, so scrolling still feels alive while the
-// scene holds; then over the open water below the scene it darkens and the
-// bottom fades into Tracks (--end).
+// scene holds; then over the open water below the scene the background
+// fades into Tracks' light blue (--end).
 // Reduced motion: the scroll is simply open and the letter written.
 (() => {
   const about = document.querySelector(".about");
@@ -2177,7 +2177,7 @@
     const total = Math.max(1, about.offsetHeight - vh);
     const p = clamp01(-r.top / total);
     // wide: the scene holds still first (.about__hold), then the open water
-    // below it darkens into Tracks; in one column it's just the end of the
+    // below it fades into Tracks; in one column it's just the end of the
     // long page
     const held = wide ? clamp01((hold.offsetHeight - vh) / total) : 0;
     const end = wide ? smooth(seg(p, held + .15 * (1 - held), 1)) : seg(p, .9, 1);

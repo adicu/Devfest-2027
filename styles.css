@@ -729,20 +729,20 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
      .about__content  z2  Roaree's den, the bottle + scroll, stat bubbles
                           (sticky inside .about__hold: holds still for a
                           stretch, then scrolls on; nothing flies in)
-     .about__fore     z3  darkening, bottom fade into Tracks, pop effects,
-                          the paper grain (sticky; pointer-events: none)
+     .about__fore     z3  pop effects and the paper grain (sticky;
+                          pointer-events: none). Nothing here tints or dims:
+                          the fade into Tracks is in .about__stage, behind.
    The look matches the hero drawing: your pale blue background (the rest
    of the colors were sampled from the hero), thin grey-teal pencil outlines (--pencil), soft fills,
    and the hero's own paper grain over everything.
    script.js sets on .about: --p (0-1 through the section) and --end (0-1,
-   the open water below the scene: darken + fade into Tracks), opens the
+   the open water below the scene: fade into Tracks' light blue), opens the
    scroll once it's in view and writes the letter in. --par = parallax
    strength (0 with reduced motion). */
 .about {
   --about-top: #76b7ba;          /* bottom edge of the hero drawing (its water) */
   --about-bottom: #d5f4ff;       /* where the bottom fade ends: the top edge of
                                     Tracks' background (tracksv2.png, row 0 average) */
-  --about-deep: var(--water-sunset);     /* the "deeper water" tint near the end */
   --pencil: #638d9a;             /* the hero's outline color */
   --about-ink: #3d8b9e;          /* the hero's lettering color */
   --stat-ink: var(--about-ink);
@@ -755,7 +755,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   --end: 0;
   --par: 1;
   position: relative;
-  height: 225vh;                 /* the scene (100vh), held still for 80vh of scrolling (.about__hold), then 45vh of open water where it darkens into Tracks */
+  height: 225vh;                 /* the scene (100vh), held still for 80vh of scrolling (.about__hold), then 45vh of open water where it fades into Tracks' light blue */
   overflow-x: clip;              /* clip, not hidden: keeps sticky working */
   background: #c9e9fe;
   color: var(--ink);
@@ -973,7 +973,6 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   100% { transform: rotate(-360deg) scale(1); }
 }
 
-/* ---------- Front: darken, fade ---------- */
 
 /* ---------- Popping (rising bubbles) ---------- */
 /* filter/scale, not opacity/transform: those are busy with the drifting. */
@@ -999,15 +998,10 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   inset: 0;
   background: url("assets/about-grain.webp") 0 0 / 18vw auto;
 }
-/* the water gets deeper toward the end */
-.about__darken {
-  position: absolute;
-  inset: 0;
-  background: var(--about-deep);
-  opacity: calc(var(--end) * .55);
-}
-/* at the very end the bottom fades into Tracks' light blue, so the two meet
-   with no seam (Tracks starts right below, no gap) */
+/* at the very end the background fades into Tracks' light blue, so the two
+   meet with no seam (Tracks starts right below, no gap). It's in the back
+   layer (.about__stage), behind the scroll and Roaree: nothing light or dark
+   is ever drawn over them. */
 .about__fade--bottom {
   bottom: 0;
   height: 55vh;
@@ -2898,9 +2892,8 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
 .soon-toast.is-in { opacity: 1; translate: -50% 0; }
 
 /* When About is the last section (everything after it is coming soon), its
-   water doesn't darken toward Tracks' green: it stays About's blue, and the
+   water doesn't fade into Tracks' light blue: it stays About's blue, and the
    footer carries on in the same blue with the paper grain and teal lettering. */
-.about--last .about__darken,
 .about--last .about__fade--bottom { display: none; }
 .footer.footer--after-about {
   background: #c9e9fe url("assets/about-grain.webp") 0 0 / 18vw auto;
