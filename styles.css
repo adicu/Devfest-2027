@@ -7,15 +7,23 @@
   --water-sunset: #306265;
   /* Hero water tint (styles.css "Water tint"): a `color` blend for the hue
      and a `screen` blend to lighten, crossfaded day -> sunset with --p.
-     Day reads ~#b8e0fb; sunset a warmer, dusky ~#b8c3f4. */
+     Day reads ~#b8e0fb; sunset the same sky blue, a touch darker. */
   --water-hue-day: #6cc4fa;
   --water-lift-day: #a0a0a0;
-  --water-hue-sunset: #8c9be0;
-  --water-lift-sunset: #606060;
+  --water-hue-sunset: #5fb8f0;
+  --water-lift-sunset: #8c8c8c;
   /* the tinted water's color along the art's bottom edge at sunset (where the
      page continues into the Dive and About), and About's own top color */
-  --hero-water-edge: #b3c0f0;
+  --hero-water-edge: #a4d2ec;
   --about-paper: #c9e8fe;
+  /* the DF logo (fixed, top left; styles.css "DF logo"). The blimp keeps
+     clear of it: --logo-clear-x / -y = its right / bottom edge + a gap. */
+  --logo-h: clamp(70px, 5.5vw, 88px);
+  --logo-top: 14px;
+  --logo-left: 16px;
+  --logo-clear-x: calc(var(--logo-left) + var(--logo-h) * 1.104 + 16px);
+  --logo-clear-y: calc(var(--logo-top) + var(--logo-h) + 10px);
+  --blimp-clear-x: var(--logo-clear-x);   /* landscape: the blimp stays right of the logo */
   --water-deep: #173638;
   --ink: #1d2a44;          /* the dark outline color */
   --cream: #f6e7c8;        /* banner / window glow */
@@ -85,7 +93,8 @@ body {
      stays above the drawn building labels (the highest, Schedule, is 27% down;
      the blimp ends 25% down). */
   --blimp-w: 0.567;
-  --bw: min(max(var(--blimp-w) * var(--art-w), 936px), 96cqw);
+  --bw: min(max(var(--blimp-w) * var(--art-w), 936px), 96cqw,
+            100cqw - var(--blimp-clear-x) - 2cqw);   /* fits beside the DF logo */
   /* 7.1% from the art's top (where it's drawn), or just below the window's
      top when the sky is cropped */
   --blimp-top: max(7.1%, -1 * var(--art-top) + 1.5cqh);
@@ -122,6 +131,7 @@ body {
     --bw: 96cqw;
   }
 }
+/* Portrait, the blimp spans the screen, so it starts below the DF logo */
 @container (aspect-ratio < 1) {
   .stage {
     --ph: 1;
@@ -134,8 +144,11 @@ body {
                 + (var(--art-w) * (var(--pan-to) - var(--pan-from)) - 100cqw) * var(--pan-f, 0));
     --art-left: calc(-1 * var(--pan));
     --art-top: calc(100cqh - var(--art-h));
-    /* the blimp flies near the top of the screen, in the drawing's own sky */
-    --blimp-top: calc(-1 * var(--art-top) + var(--ph-blimp, 2cqh));
+    /* the blimp flies near the top of the screen, in the drawing's own sky,
+       just below the DF logo */
+    /* + 18px: its float bobs up 14px and the rock lifts its ends ~3px */
+    --blimp-top: calc(-1 * var(--art-top) + max(var(--ph-blimp, 2cqh), var(--logo-clear-y) + 18px));
+    --blimp-clear-x: 2cqw;       /* below the logo instead of beside it */
   }
   .stage.is-panning .hotspot { pointer-events: none; }
   .can-pan .scroll-hint .scroll-hint__swipe { display: inline; }   /* only when there's somewhere to pan */
@@ -311,18 +324,117 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .intro__sparkles { opacity: 0; transition: opacity .8s ease; }
 .intro__sparkles.is-in { opacity: 1; }
 
+/* ---------- DF logo (fixed, top left) + section menu ---------- */
+/* logo-df-full.png (800 x 721) as three crops: crown (rows 0-227), DF
+   (rows 227-721, x 0-570) and the arrow (x 582-796, y 402-528). --s = px
+   per image px. Light sections: drawn as is (a hair darker) with a soft
+   white glow. Dark sections (data-logo="dark", script.js): the DF and arrow
+   turn cream with a soft dark glow; the crown keeps its colors. Same filter
+   functions in both, so it changes smoothly. */
+.df-nav {
+  position: fixed;
+  top: var(--logo-top);
+  left: var(--logo-left);
+  z-index: 80;                 /* over everything, burst bubbles included */
+}
+.df-logo {
+  --s: calc(var(--logo-h) / 721);
+  --img: url("assets/logo-df-full.png");
+  --tone: brightness(.85) invert(0) sepia(0) drop-shadow(0 0 5px rgba(255, 255, 255, .7));
+  --glow: drop-shadow(0 0 5px rgba(255, 255, 255, .7));
+  position: relative;
+  display: block;
+  width: calc(var(--s) * 800);
+  height: var(--logo-h);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.df-nav.is-dark .df-logo {
+  --tone: brightness(0) invert(.95) sepia(.2) drop-shadow(0 0 6px rgba(0, 25, 35, .5));
+  --glow: drop-shadow(0 0 6px rgba(0, 25, 35, .5));
+}
+.df-logo > span {
+  position: absolute;
+  background-image: var(--img);   /* not the shorthand: each piece sets its own position */
+  background-repeat: no-repeat;
+  background-size: calc(var(--s) * 800) calc(var(--s) * 721);
+  transition: filter .45s ease, rotate .3s ease;
+}
+.df-logo__crown {
+  left: 0; top: 0;
+  width: calc(var(--s) * 570); height: calc(var(--s) * 227);
+  background-position: 0 0;
+  filter: var(--glow);
+}
+.df-logo__df {
+  left: 0; top: calc(var(--s) * 227);
+  width: calc(var(--s) * 570); height: calc(var(--s) * 494);
+  background-position: 0 calc(var(--s) * -227);
+  filter: var(--tone);
+}
+.df-logo__arrow {
+  left: calc(var(--s) * 582); top: calc(var(--s) * 402);
+  width: calc(var(--s) * 214); height: calc(var(--s) * 126);
+  background-position: calc(var(--s) * -582) calc(var(--s) * -402);
+  filter: var(--tone);
+}
+.df-logo[aria-expanded="true"] .df-logo__arrow { rotate: 180deg; }
+.df-logo:hover .df-logo__arrow { translate: 0 2px; }
+.df-logo:focus-visible { outline: 3px solid var(--glow-color, #ffe9a8); outline-offset: 4px; }
+.df-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 13rem;
+  margin: 0;
+  padding: .4rem;
+  list-style: none;
+  background: #f6efe0;
+  border: 2px solid #3d8b9e;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 30, 40, .25);
+  font: 400 1.1rem/1.2 "Alice", Georgia, serif;
+  transform-origin: 20px 0;
+  animation: df-menu-in .18s ease-out;
+}
+.df-menu[hidden] { display: none; }
+@keyframes df-menu-in { from { opacity: 0; scale: .96; translate: 0 -4px; } }
+.df-menu a {
+  display: block;
+  padding: .55rem .85rem;
+  border-radius: 9px;
+  color: #2f6f80;
+  text-decoration: none;
+}
+.df-menu a:hover, .df-menu a:focus-visible { background: #d6ecf6; color: #1f5463; outline: none; }
+.df-menu a:focus-visible { box-shadow: inset 0 0 0 2px #3d8b9e; }
+@media (max-width: 599px) {
+  :root { --logo-h: 52px; --logo-top: 10px; --logo-left: 12px; }
+  .df-menu { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .df-logo > span { transition: none; }
+  .df-menu { animation: none; }
+}
+
 /* ---------- Blimp (inside .stage) ---------- */
 /* --bw wide (set on .stage). Starts at the window's right edge (blue sky) and
    flies left as you scroll, while the sky fades to sunset, ending where it's
-   drawn in the art (x 5.55%). The end is moved into the window if the blimp
-   would stick out past either edge (squarer windows crop the art's left side),
-   so it's never cut off. Landscape: in the art's sky, above the labeled
+   drawn in the art (x 5.55%), or just right of the DF logo if that's further
+   (it never flies under the logo; --bw also keeps it narrow enough to fit
+   beside it). The end is moved into the window if the blimp would stick out
+   past either edge (squarer windows crop the art's left side), so it's never
+   cut off. Landscape: in the art's sky, above the labeled
    buildings. Portrait: in the sky above the art. cqw/cqh here = the window. */
 .blimp {
   position: absolute;
   top: var(--blimp-top);
   left: calc((1 - var(--p)) * (100cqw - var(--art-left) - var(--bw) - 2cqw)
-             + var(--p) * max(2cqw - var(--art-left),
+             + var(--p) * max(var(--blimp-clear-x) - var(--art-left),
                               min(5.55%, 100cqw - var(--art-left) - var(--bw) - 2cqw)));
   width: var(--bw);
   animation: float 4.6s ease-in-out infinite;
@@ -797,7 +909,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
                                     Tracks' background (tracksv2.png, row 0 average) */
   --pencil: #638d9a;             /* the hero's outline color */
   --about-ink: #3d8b9e;          /* the hero's lettering color */
-  --stat-ink: var(--about-ink);
+  --stat-ink: #317a8c;           /* a touch darker than --about-ink, for the pale bubbles */
   --about-head: "Alice", Georgia, serif;           /* scroll headings */
   /* one typeface for the whole public site: Alice, like the drawing's own
      lettering (it has a single weight, so no faux bold: see font-synthesis) */
@@ -832,7 +944,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   bottom: -30px;
   width: var(--s);
   aspect-ratio: 1;
-  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   opacity: 0;
   animation: dive-rise var(--t) linear var(--d) infinite;
 }
@@ -942,7 +1054,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   bottom: -60px;
   width: calc(var(--s) * 1px);
   aspect-ratio: 1;
-  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   opacity: 0;
   animation: about-rise var(--t) linear var(--d) infinite;
 }
@@ -1031,6 +1143,17 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 }
 
 
+/* ---------- Bubbles on light water ---------- */
+/* bubble-light.png is pale, so on About's (and the Dive's) light blue its
+   colors are strengthened a little (bluer rims, same see-through middle) so
+   it stays visible. A drop-shadow would show through the see-through middle
+   and gray the whole bubble. On the containers / ::before, not the bubbles
+   themselves: their own filter is used by the pop. */
+.about__rising,
+.about__fx,
+.stat__bubble::before,
+.dive span { filter: saturate(1.6) brightness(.96); }
+
 /* ---------- Popping (rising bubbles) ---------- */
 /* filter/scale, not opacity/transform: those are busy with the drifting. */
 .is-popped {
@@ -1046,7 +1169,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .fx-ring, .fx-drop, .fx-bubble { position: absolute; left: 0; top: 0; pointer-events: none; }
 .fx-ring { border: 1.5px solid rgba(99, 141, 154, .6); border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
 .fx-drop { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(99, 141, 154, .45); }
-.fx-bubble { aspect-ratio: 1; background: url("assets/about-bubble.webp") center / contain no-repeat; }
+.fx-bubble { aspect-ratio: 1; background: url("assets/bubble-light.png") center / contain no-repeat; }
 /* the hero's paper grain over the whole scene: a tile lifted from the hero
    drawing, shown at the same scale as the hero (it spans 2000px of art
    across the window, so 360px of it is 18vw) */
@@ -1468,7 +1591,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("assets/about-bubble.webp") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   transition: scale .35s cubic-bezier(.3, 1.8, .5, 1), opacity .15s;
 }
 .stat__bubble:hover::before { scale: 1.07 .95; }
@@ -1484,7 +1607,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   to   { scale: 1; }
 }
 .stat__big { font: 700 clamp(1.4rem, min(2.6vw, 4vh), 2.3rem)/1.05 var(--about-body); font-variant-numeric: tabular-nums; }
-.stat__small { font: 600 clamp(.8rem, min(1.15vw, 1.8vh), 1.02rem)/1.2 var(--about-body); color: #5a8894; }
+.stat__small { font: 600 clamp(.8rem, min(1.15vw, 1.8vh), 1.02rem)/1.2 var(--about-body); color: #44717e; }
 
 /* the looping animations only run while the section is on screen */
 .about:not(.is-visible) :is(.about__doodles use, .about__rays span, .about-rise, .den__float, .den__pebble, .about__roaree, .stat__bubble, .turtle, .turtle__lane, .turtle__body, .turtle__part, .bottle, .scroll) {
@@ -2062,7 +2185,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   left: calc(var(--x) * 1%);
   width: calc(var(--s) * 1vw);
   aspect-ratio: 1;
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   opacity: 0;
   animation: rise var(--t) linear var(--d) infinite,
              rise-sway var(--w) ease-in-out var(--d) infinite alternate;
@@ -2100,7 +2223,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   aspect-ratio: 1;
   transform: translate(-50%, -50%)
              translate(calc(var(--px, 0vw) + var(--nx, 0px)), var(--py, 0vw));
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   border: 0;
   padding: 0;
   cursor: pointer;
@@ -2155,7 +2278,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   left: 0;
   top: 0;
   aspect-ratio: 1;
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   opacity: 0;
   will-change: transform, opacity;
 }
@@ -2683,13 +2806,13 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
 .bear-trip__bubble {
   position: absolute;
   inset: 0;
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   opacity: .9;
 }
 .bear-trip__drop {              /* the little bubbles flying off when it pops */
   position: absolute;
   aspect-ratio: 1;
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
 }
 .bear-trip__ring {              /* the flash of the bubble's skin as it pops */
   position: absolute;
@@ -2711,7 +2834,7 @@ a.sponsor:hover, a.sponsor:focus-visible { transform: scale(1.06); }
   left: 0;
   top: 0;
   aspect-ratio: 1;
-  background: url("assets/bubble.png") center / contain no-repeat;
+  background: url("assets/bubble-light.png") center / contain no-repeat;
   pointer-events: none;
 }
 .reef { cursor: default; }

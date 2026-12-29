@@ -2881,3 +2881,75 @@ if (location.protocol !== "file:") document.documentElement.classList.add("water
   }
   if (document.readyState === "complete") afterIntro(); else window.addEventListener("load", afterIntro, { once: true });
 })();
+
+
+// ---------- DF logo: light/dark, and the section menu ----------
+// The fixed logo turns cream over dark sections (data-logo="dark" on the
+// section, or a parent, under it) and stays as drawn over light ones
+// (styles.css, "DF logo"). A dark section can have light stretches:
+// data-logo-light=".25-.85" (fractions of its height; -narrow under 600px),
+// e.g. the cave's bright crystal-lit middle, the subway's tiled wall. The button opens a small menu of the sections:
+// Esc, a click outside or tabbing away closes it; arrow keys move through it.
+(() => {
+  const nav = document.querySelector(".df-nav");
+  if (!nav) return;
+  const btn = nav.querySelector(".df-logo");
+  const menu = nav.querySelector(".df-menu");
+  const links = [...menu.querySelectorAll("a")];
+
+  // ----- tone: what's under the logo -----
+  let ticking = false;
+  function tone() {
+    ticking = false;
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width * 0.3, y = r.top + r.height * 0.6;
+    const under = document.elementsFromPoint(x, y).find((el) => !nav.contains(el));
+    const mark = under && under.closest("[data-logo]");
+    let dark = !!mark && mark.dataset.logo === "dark";
+    const bands = mark && ((innerWidth < 600 && mark.dataset.logoLightNarrow) || mark.dataset.logoLight);
+    if (dark && bands) {
+      const m = mark.getBoundingClientRect();
+      const f = (y - m.top) / m.height;
+      if (bands.split(",").some((b) => { const [a, z] = b.split("-").map(Number); return f >= a && f <= z; })) dark = false;
+    }
+    nav.classList.toggle("is-dark", dark);
+  }
+  const kick = () => { if (!ticking) { ticking = true; requestAnimationFrame(tone); } };
+  window.addEventListener("scroll", kick, { passive: true });
+  window.addEventListener("resize", kick);
+  window.addEventListener("load", kick);
+  kick();
+
+  // ----- menu -----
+  function open(focusFirst) {
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    if (focusFirst) links[0].focus();
+  }
+  function close(refocus) {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (refocus) btn.focus();
+  }
+  btn.addEventListener("click", (e) => {
+    if (menu.hidden) open(e.detail === 0);   // keyboard (Enter/Space): focus the first link
+    else close(false);
+  });
+  btn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" && menu.hidden) { e.preventDefault(); open(true); }
+  });
+  menu.addEventListener("keydown", (e) => {
+    const i = links.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); links[(i + 1) % links.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); links[(i - 1 + links.length) % links.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); links[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); links[links.length - 1].focus(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) close(true); });
+  document.addEventListener("pointerdown", (e) => { if (!nav.contains(e.target)) close(false); });
+  nav.addEventListener("focusout", (e) => { if (!nav.contains(e.relatedTarget)) close(false); });
+  // a link: smooth-scroll to its section (CSS scroll-behavior; instant with
+  // reduced motion) and close the menu
+  links.forEach((a) => a.addEventListener("click", () => close(false)));
+})();

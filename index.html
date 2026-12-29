@@ -42,6 +42,29 @@
 </head>
 <body>
 
+  <!-- ============ DF LOGO + SECTION MENU (fixed, top left) ============ -->
+  <!-- logo-df-full.png shown as three crops of the same image (styles.css,
+       "DF logo"): the crown, the DF and the arrow. Over dark sections the DF
+       and arrow turn cream (script.js, "DF logo": sections marked
+       data-logo="dark"; data-logo-light="from-to" marks a light stretch of a
+       dark section, as fractions of its height, -narrow for phones).
+       Clicking it opens the menu; the arrow turns. -->
+  <nav class="df-nav" aria-label="Sections">
+    <button class="df-logo" type="button" aria-expanded="false" aria-controls="df-menu" aria-label="DevFest 2027: menu">
+      <span class="df-logo__crown" aria-hidden="true"></span>
+      <span class="df-logo__df" aria-hidden="true"></span>
+      <span class="df-logo__arrow" aria-hidden="true"></span>
+    </button>
+    <ul class="df-menu" id="df-menu" hidden>
+      <li><a href="#about">About</a></li>
+      <li><a href="#tracks">Tracks</a></li>
+      <li><a href="#schedule">Schedule</a></li>
+      <li><a href="#judges">Speakers &amp; Judges</a></li>
+      <li><a href="#sponsors">Sponsors</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+
   <!-- ============ HERO: sticky skyline, light blue -> pink sunset on scroll ============ -->
   <header class="hero" id="top">
     <div class="hero__sticky">
@@ -397,8 +420,8 @@
     </div>
   </section>
 
-  <div class="content content--top">
-    <section id="tracks" class="tracks-section" aria-labelledby="tracks-title">
+  <div class="content content--top" data-logo="dark">
+    <section id="tracks" class="tracks-section" aria-labelledby="tracks-title" data-logo="light">
       <h2 class="sr-only" id="tracks-title">Tracks</h2>
       <div class="tracks-scene">
         <img class="track-swash track-swash--1" src="assets/track1.png" alt="" aria-hidden="true" width="3000" height="3000" loading="lazy" decoding="async" />
@@ -421,7 +444,7 @@
   <!-- Three paintings share one frame (cave, the vine-and-crystal board,
        the hanging SCHEDULE sign), so they stack edge to edge. The day /
        activity list sits in the board's inner panel. -->
-  <section id="schedule" class="schedule" aria-labelledby="schedule-title">
+  <section id="schedule" class="schedule" aria-labelledby="schedule-title" data-logo="dark" data-logo-light=".25-.85" data-logo-light-narrow="none">
     <div class="schedule__frame">
       <img class="schedule__bg" src="assets/schedule-cave.jpg" alt="" />
       <img class="schedule__board" src="assets/schedule-board.png" alt="" />
@@ -467,7 +490,7 @@
        train = SPEAKERS), the pillar, the near track (right-bound train =
        JUDGES). While the section is on screen, script.js rolls one train
        through at a time, car by car; the next one comes in as it leaves. -->
-  <section id="judges" class="subway" aria-labelledby="judges-title">
+  <section id="judges" class="subway" aria-labelledby="judges-title" data-logo="dark" data-logo-light=".15-.65" data-logo-light-narrow=".25-.58">
     <h2 class="subway__sign" id="judges-title">
       <img src="assets/sign-speakers-judges.png" alt="Speakers &amp; Judges" />
     </h2>
@@ -597,7 +620,7 @@
        water above it. One answer opens at a time; the anglerfish bear swims
        to the question you're on and lights its number with its lantern.
        script.js draws the dashed path between the numbers. -->
-  <section id="faq" class="reef" aria-labelledby="faq-title">
+  <section id="faq" class="reef" aria-labelledby="faq-title" data-logo="dark">
     <h2 class="reef__sign" id="faq-title">
       <img src="assets/sign-faq.png" alt="FAQ" />
     </h2>
@@ -697,7 +720,7 @@
   </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer" data-logo="dark">
     <p>DevFest 2027</p>
   </footer>
   <!-- "X is coming soon" note (script.js, "Coming soon") -->
