@@ -412,6 +412,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 }
 .content--top {
   background: linear-gradient(var(--water-sunset), var(--water-deep) 40%, var(--water-deep) 88%, #5480ba);
+  padding-top: 0;              /* Tracks starts right where About's fade ends */
   padding-bottom: 4rem;
 }
 .section {
@@ -432,7 +433,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .tracks-section {
   width: 100vw;
   aspect-ratio: 1;
-  margin: 4rem 0 0 calc(50% - 50vw);
+  margin: 0 0 0 calc(50% - 50vw);   /* no gap above: About fades straight into it */
 }
 .tracks-scene {
   position: relative;
@@ -739,7 +740,9 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
    strength (0 with reduced motion). */
 .about {
   --about-top: #76b7ba;          /* bottom edge of the hero drawing (its water) */
-  --about-bottom: var(--water-sunset);   /* the top of Tracks (.content--top) */
+  --about-bottom: #d5f4ff;       /* where the bottom fade ends: the top edge of
+                                    Tracks' background (tracksv2.png, row 0 average) */
+  --about-deep: var(--water-sunset);     /* the "deeper water" tint near the end */
   --pencil: #638d9a;             /* the hero's outline color */
   --about-ink: #3d8b9e;          /* the hero's lettering color */
   --stat-ink: var(--about-ink);
@@ -996,14 +999,15 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   inset: 0;
   background: url("assets/about-grain.webp") 0 0 / 18vw auto;
 }
-/* the water gets deeper toward the end, to meet Tracks */
+/* the water gets deeper toward the end */
 .about__darken {
   position: absolute;
   inset: 0;
-  background: var(--about-bottom);
+  background: var(--about-deep);
   opacity: calc(var(--end) * .55);
 }
-/* at the very end the bottom matches .content--top, so Tracks continues it */
+/* at the very end the bottom fades into Tracks' light blue, so the two meet
+   with no seam (Tracks starts right below, no gap) */
 .about__fade--bottom {
   bottom: 0;
   height: 55vh;
