@@ -2128,10 +2128,23 @@ if (location.protocol !== "file:") document.documentElement.classList.add("water
   // it never swims behind the paper); if it would not, the letter's type
   // is scaled down a little until it does.
   const turtleEl = document.querySelector(".turtle");
+  const dfLogo = document.querySelector(".df-logo");
   function fitCard() {
     card.style.fontSize = "";
+    card.style.marginTop = "";
     if (!wide) return;
     const vh = window.innerHeight;
+    // The DF logo is fixed in the top right corner. If the bottle (top right
+    // of the card) would sit under it while the scene holds, move the card
+    // down just enough (14px spare for the bottle's bob); the fit below then
+    // shrinks it if that pushes the letter too low.
+    if (dfLogo) {
+      const L = dfLogo.getBoundingClientRect();
+      const bx = card.offsetLeft + bottle.offsetLeft, by = card.offsetTop + bottle.offsetTop;
+      const under = bx < L.right + 8 && bx + bottle.offsetWidth > L.left - 8;
+      const need = Math.ceil(L.bottom + 14 - by);
+      if (under && need > 0) card.style.marginTop = need + "px";
+    }
     // the turtle's highest point: bottom 3vh, rising 1.6vh, bobbing 6px
     const floor = turtleEl ? vh * (.97 - .016 - .015) - turtleEl.offsetHeight - 6 : vh * .96;
     // (the text rewraps as it shrinks, so search for the largest size that fits)

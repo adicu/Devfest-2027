@@ -16,14 +16,15 @@
      page continues into the Dive and About), and About's own top color */
   --hero-water-edge: #a4d2ec;
   --about-paper: #c9e8fe;
-  /* the DF logo (fixed, top left; styles.css "DF logo"). The blimp keeps
-     clear of it: --logo-clear-x / -y = its right / bottom edge + a gap. */
+  /* the DF logo (fixed, top right; styles.css "DF logo"). The blimp keeps
+     clear of it: --logo-clear-x = the room it takes from the window's right
+     edge, --logo-clear-y = its bottom edge, each + a gap. */
   --logo-h: clamp(70px, 5.5vw, 88px);
   --logo-top: 14px;
-  --logo-left: 16px;
-  --logo-clear-x: calc(var(--logo-left) + var(--logo-h) * 1.104 + 16px);
+  --logo-right: 16px;
+  --logo-clear-x: calc(var(--logo-right) + var(--logo-h) * 1.104 + 16px);
   --logo-clear-y: calc(var(--logo-top) + var(--logo-h) + 10px);
-  --blimp-clear-x: var(--logo-clear-x);   /* landscape: the blimp stays right of the logo */
+  --blimp-clear-x: var(--logo-clear-x);   /* landscape: the blimp starts left of the logo */
   --water-deep: #173638;
   --ink: #1d2a44;          /* the dark outline color */
   --cream: #f6e7c8;        /* banner / window glow */
@@ -94,7 +95,7 @@ body {
      the blimp ends 25% down). */
   --blimp-w: 0.567;
   --bw: min(max(var(--blimp-w) * var(--art-w), 936px), 96cqw,
-            100cqw - var(--blimp-clear-x) - 2cqw);   /* fits beside the DF logo */
+            100cqw - var(--blimp-clear-x) - 2cqw);   /* fits left of the DF logo */
   /* 7.1% from the art's top (where it's drawn), or just below the window's
      top when the sky is cropped */
   --blimp-top: max(7.1%, -1 * var(--art-top) + 1.5cqh);
@@ -324,8 +325,8 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .intro__sparkles { opacity: 0; transition: opacity .8s ease; }
 .intro__sparkles.is-in { opacity: 1; }
 
-/* ---------- DF logo (fixed, top left) + section menu ---------- */
-/* logo-df-full.png (800 x 721) as three crops: crown (rows 0-227), DF
+/* ---------- DF logo (fixed, top right) + section menu ---------- */
+/* Fixed top right. logo-df-full.png (800 x 721) as three crops: crown (rows 0-227), DF
    (rows 227-721, x 0-570) and the arrow (x 582-796, y 402-528). --s = px
    per image px. Light sections: drawn as is (a hair darker) with a soft
    white glow. Dark sections (data-logo="dark", script.js): the DF and arrow
@@ -334,7 +335,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .df-nav {
   position: fixed;
   top: var(--logo-top);
-  left: var(--logo-left);
+  right: var(--logo-right);
   z-index: 80;                 /* over everything, burst bubbles included */
 }
 .df-logo {
@@ -388,7 +389,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .df-menu {
   position: absolute;
   top: calc(100% + 8px);
-  left: 0;
+  right: 0;                    /* opens along the window's right edge */
   min-width: 13rem;
   margin: 0;
   padding: .4rem;
@@ -398,7 +399,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
   border-radius: 14px;
   box-shadow: 0 10px 28px rgba(0, 30, 40, .25);
   font: 400 1.1rem/1.2 "Alice", Georgia, serif;
-  transform-origin: 20px 0;
+  transform-origin: calc(100% - 20px) 0;
   animation: df-menu-in .18s ease-out;
 }
 .df-menu[hidden] { display: none; }
@@ -413,7 +414,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 .df-menu a:hover, .df-menu a:focus-visible { background: #d6ecf6; color: #1f5463; outline: none; }
 .df-menu a:focus-visible { box-shadow: inset 0 0 0 2px #3d8b9e; }
 @media (max-width: 599px) {
-  :root { --logo-h: 52px; --logo-top: 10px; --logo-left: 12px; }
+  :root { --logo-h: 52px; --logo-top: 10px; --logo-right: 12px; }
   .df-menu { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -422,20 +423,20 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 }
 
 /* ---------- Blimp (inside .stage) ---------- */
-/* --bw wide (set on .stage). Starts at the window's right edge (blue sky) and
-   flies left as you scroll, while the sky fades to sunset, ending where it's
-   drawn in the art (x 5.55%), or just right of the DF logo if that's further
-   (it never flies under the logo; --bw also keeps it narrow enough to fit
-   beside it). The end is moved into the window if the blimp would stick out
-   past either edge (squarer windows crop the art's left side), so it's never
-   cut off. Landscape: in the art's sky, above the labeled
+/* --bw wide (set on .stage). Starts at the window's right edge (blue sky),
+   just left of the DF logo (top right; --bw keeps it narrow enough to fit
+   there), and flies left as you scroll, while the sky fades to sunset,
+   ending where it's drawn in the art (x 5.55%). The end is moved into the
+   window if the blimp would stick out past either edge (squarer windows crop
+   the art's left side), so it's never cut off. Portrait: it flies below the
+   logo instead (--blimp-clear-x: 2cqw). Landscape: in the art's sky, above the labeled
    buildings. Portrait: in the sky above the art. cqw/cqh here = the window. */
 .blimp {
   position: absolute;
   top: var(--blimp-top);
-  left: calc((1 - var(--p)) * (100cqw - var(--art-left) - var(--bw) - 2cqw)
-             + var(--p) * max(var(--blimp-clear-x) - var(--art-left),
-                              min(5.55%, 100cqw - var(--art-left) - var(--bw) - 2cqw)));
+  left: calc((1 - var(--p)) * (100cqw - var(--art-left) - var(--bw) - var(--blimp-clear-x))
+             + var(--p) * max(2cqw - var(--art-left),
+                              min(5.55%, 100cqw - var(--art-left) - var(--bw) - var(--blimp-clear-x))));
   width: var(--bw);
   animation: float 4.6s ease-in-out infinite;
   z-index: 2;
@@ -1818,7 +1819,7 @@ html.intro-on .blimp { transform: translateX(200vw); }   /* off to the right unt
 /* ---------- Sound on/off ---------- */
 .sound-toggle {
   position: absolute;
-  top: 1rem;
+  top: calc(var(--logo-clear-y) + 4px);   /* below the fixed DF logo (top right) */
   right: 4vw;
   z-index: 5;
   display: inline-flex;
